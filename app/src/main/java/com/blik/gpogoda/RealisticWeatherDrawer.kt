@@ -17,59 +17,67 @@ import kotlin.math.sin
 
 object RealisticWeatherDrawer {
 
-    fun drawIconBitmap(context: Context, code: Int, isDay: Int, dpSize: Float): Bitmap {
+    fun drawIconBitmap(
+        context: Context,
+        code: Int,
+        isDay: Int,
+        dpWidth: Float,
+        dpHeight: Float = dpWidth * 0.72f
+    ): Bitmap {
         val deviceDensity = context.resources.displayMetrics.density
         val renderDensity = minOf(deviceDensity, 2.2f)
-        val size = (dpSize * renderDensity).roundToInt().coerceIn(36, 300)
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val wPx = (dpWidth * renderDensity).roundToInt().coerceIn(36, 300)
+        val hPx = (dpHeight * renderDensity).roundToInt().coerceIn(28, 240)
+        val bmp = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888)
         bmp.density = (160f * renderDensity).roundToInt()
 
         val c = Canvas(bmp)
-        val s = size.toFloat()
+        val w = wPx.toFloat()
+        val h = hPx.toFloat()
 
         when (code) {
             0 -> {
-                if (isDay == 1) drawSun(c, s * 0.50f, s * 0.50f, s * 0.27f, s)
-                else drawMoon(c, s * 0.50f, s * 0.50f, s * 0.27f, s)
+                if (isDay == 1) drawSun(c, w * 0.50f, h * 0.50f, h * 0.35f)
+                else drawMoon(c, w * 0.50f, h * 0.50f, h * 0.35f, h)
             }
             1, 2 -> {
-                if (isDay == 1) drawSun(c, s * 0.54f, s * 0.36f, s * 0.23f, s)
-                else drawMoon(c, s * 0.56f, s * 0.35f, s * 0.20f, s)
-                drawCloud(c, s * 0.48f, s * 0.62f, 0.84f, dark = false, misty = false, s = s)
+                if (isDay == 1) drawSun(c, w * 0.55f, h * 0.36f, h * 0.27f)
+                else drawMoon(c, w * 0.56f, h * 0.35f, h * 0.24f, h)
+                drawCloud(c, w * 0.48f, h * 0.56f, w * 0.78f, h * 0.62f, dark = false, misty = false)
             }
             3 -> {
-                drawCloud(c, s * 0.57f, s * 0.44f, 0.66f, dark = true, misty = false, s = s)
-                drawCloud(c, s * 0.45f, s * 0.58f, 0.86f, dark = false, misty = false, s = s)
+                drawCloud(c, w * 0.56f, h * 0.42f, w * 0.62f, h * 0.52f, dark = true, misty = false)
+                drawCloud(c, w * 0.45f, h * 0.56f, w * 0.80f, h * 0.66f, dark = false, misty = false)
             }
             45, 48 -> {
-                drawCloud(c, s * 0.50f, s * 0.48f, 0.86f, dark = false, misty = true, s = s)
-                drawMistLines(c, s)
+                drawCloud(c, w * 0.50f, h * 0.44f, w * 0.82f, h * 0.58f, dark = false, misty = true)
+                drawMistLines(c, w, h)
             }
             51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> {
-                drawCloud(c, s * 0.50f, s * 0.44f, 0.84f, dark = true, misty = false, s = s)
-                drawRainDrops(c, s, heavy = (code == 65 || code == 81 || code == 82))
+                drawCloud(c, w * 0.50f, h * 0.38f, w * 0.80f, h * 0.56f, dark = true, misty = false)
+                drawRainDrops(c, w, h, heavy = (code == 65 || code == 81 || code == 82))
             }
             71, 73, 75, 77, 85, 86 -> {
-                drawCloud(c, s * 0.50f, s * 0.44f, 0.84f, dark = false, misty = false, s = s)
-                drawSnowFlakes(c, s)
+                drawCloud(c, w * 0.50f, h * 0.38f, w * 0.80f, h * 0.56f, dark = false, misty = false)
+                drawSnowFlakes(c, w, h)
             }
             95, 96, 99 -> {
-                drawCloud(c, s * 0.50f, s * 0.41f, 0.84f, dark = true, misty = false, s = s)
-                drawLightning(c, s)
-                drawRainDrops(c, s, heavy = false)
+                drawCloud(c, w * 0.50f, h * 0.36f, w * 0.80f, h * 0.54f, dark = true, misty = false)
+                drawLightning(c, w, h)
+                drawRainDrops(c, w, h, heavy = false)
             }
             else -> {
-                drawSun(c, s * 0.54f, s * 0.36f, s * 0.22f, s)
-                drawCloud(c, s * 0.48f, s * 0.62f, 0.82f, dark = false, misty = false, s = s)
+                drawSun(c, w * 0.55f, h * 0.36f, h * 0.26f)
+                drawCloud(c, w * 0.48f, h * 0.56f, w * 0.76f, h * 0.62f, dark = false, misty = false)
             }
         }
         return bmp
     }
 
-    private fun drawSun(c: Canvas, cx: Float, cy: Float, r: Float, s: Float) {
+    private fun drawSun(c: Canvas, cx: Float, cy: Float, r: Float) {
         val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                cx, cy, r * 2.0f,
+                cx, cy, r * 1.85f,
                 intArrayOf(
                     Color.argb(200, 255, 224, 102),
                     Color.argb(105, 245, 158, 11),
@@ -79,7 +87,7 @@ object RealisticWeatherDrawer {
                 Shader.TileMode.CLAMP
             )
         }
-        c.drawCircle(cx, cy, r * 2.0f, glowPaint)
+        c.drawCircle(cx, cy, r * 1.85f, glowPaint)
 
         val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
@@ -110,16 +118,16 @@ object RealisticWeatherDrawer {
         )
     }
 
-    private fun drawMoon(c: Canvas, cx: Float, cy: Float, r: Float, s: Float) {
+    private fun drawMoon(c: Canvas, cx: Float, cy: Float, r: Float, h: Float) {
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                cx, cy, r * 1.85f,
+                cx, cy, r * 1.8f,
                 intArrayOf(Color.argb(125, 254, 243, 199), Color.argb(0, 254, 243, 199)),
                 floatArrayOf(0.2f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
-        c.drawCircle(cx, cy, r * 1.85f, glow)
+        c.drawCircle(cx, cy, r * 1.8f, glow)
 
         val moonLayer = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
         val cutLayer = Path().apply { addCircle(cx + r * 0.42f, cy - r * 0.25f, r * 0.86f, Path.Direction.CW) }
@@ -136,31 +144,29 @@ object RealisticWeatherDrawer {
         c.drawPath(moonLayer, moonPaint)
 
         val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FEF9C3") }
-        c.drawCircle(cx + r * 0.85f, cy - r * 0.55f, s * 0.024f, starPaint)
-        c.drawCircle(cx - r * 0.95f, cy + r * 0.65f, s * 0.018f, starPaint)
+        c.drawCircle(cx + r * 0.85f, cy - r * 0.55f, h * 0.028f, starPaint)
+        c.drawCircle(cx - r * 0.95f, cy + r * 0.65f, h * 0.022f, starPaint)
     }
 
     private fun drawCloud(
         c: Canvas,
         cx: Float,
         cy: Float,
-        scale: Float,
+        w: Float,
+        h: Float,
         dark: Boolean,
-        misty: Boolean,
-        s: Float
+        misty: Boolean
     ) {
-        val w = s * 0.82f * scale
-        val h = s * 0.44f * scale
         val left = cx - w * 0.5f
-        val bottom = cy + h * 0.44f
+        val bottom = cy + h * 0.42f
 
         if (!misty) {
             val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(110, 8, 12, 22)
-                maskFilter = BlurMaskFilter((s * 0.042f).coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
+                color = Color.argb(105, 8, 12, 22)
+                maskFilter = BlurMaskFilter((h * 0.06f).coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
             }
             c.drawOval(
-                RectF(left + w * 0.08f, bottom - h * 0.14f, left + w * 0.92f, bottom + h * 0.18f),
+                RectF(left + w * 0.08f, bottom - h * 0.14f, left + w * 0.92f, bottom + h * 0.14f),
                 shadowPaint
             )
         }
@@ -195,52 +201,51 @@ object RealisticWeatherDrawer {
             )
             if (misty) {
                 alpha = 215
-                maskFilter = BlurMaskFilter((s * 0.048f).coerceAtLeast(3f), BlurMaskFilter.Blur.NORMAL)
+                maskFilter = BlurMaskFilter((h * 0.07f).coerceAtLeast(2.5f), BlurMaskFilter.Blur.NORMAL)
             } else {
-                maskFilter = BlurMaskFilter((s * 0.010f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+                maskFilter = BlurMaskFilter((h * 0.015f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
             }
         }
         c.drawPath(cloudPath, bodyPaint)
 
-        // Объёмные световые блики на верхних клубах
         val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             val hAlpha = if (dark) 115 else 210
             shader = RadialGradient(
-                left + w * 0.44f, bottom - h * 0.56f, w * 0.30f,
+                left + w * 0.44f, bottom - h * 0.54f, w * 0.30f,
                 Color.argb(hAlpha, 255, 255, 255),
                 Color.argb(0, 255, 255, 255),
                 Shader.TileMode.CLAMP
             )
             if (misty) {
-                maskFilter = BlurMaskFilter((s * 0.035f).coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
+                maskFilter = BlurMaskFilter((h * 0.05f).coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
             }
         }
-        c.drawCircle(left + w * 0.44f, bottom - h * 0.42f, w * 0.26f, highlightPaint)
+        c.drawCircle(left + w * 0.44f, bottom - h * 0.40f, w * 0.25f, highlightPaint)
     }
 
-    private fun drawMistLines(c: Canvas, s: Float) {
+    private fun drawMistLines(c: Canvas, w: Float, h: Float) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(190, 226, 232, 240)
-            strokeWidth = (s * 0.042f).coerceAtLeast(2f)
+            strokeWidth = (h * 0.055f).coerceAtLeast(2f)
             strokeCap = Paint.Cap.ROUND
-            maskFilter = BlurMaskFilter((s * 0.025f).coerceAtLeast(1.5f), BlurMaskFilter.Blur.NORMAL)
+            maskFilter = BlurMaskFilter((h * 0.03f).coerceAtLeast(1.5f), BlurMaskFilter.Blur.NORMAL)
         }
-        c.drawLine(s * 0.18f, s * 0.68f, s * 0.82f, s * 0.68f, p)
-        c.drawLine(s * 0.25f, s * 0.78f, s * 0.75f, s * 0.78f, p)
+        c.drawLine(w * 0.18f, h * 0.76f, w * 0.82f, h * 0.76f, p)
+        c.drawLine(w * 0.25f, h * 0.88f, w * 0.75f, h * 0.88f, p)
     }
 
-    private fun drawRainDrops(c: Canvas, s: Float, heavy: Boolean) {
+    private fun drawRainDrops(c: Canvas, w: Float, h: Float, heavy: Boolean) {
         val xs = if (heavy) floatArrayOf(0.24f, 0.40f, 0.56f, 0.72f) else floatArrayOf(0.29f, 0.50f, 0.70f)
-        val ys = if (heavy) floatArrayOf(0.69f, 0.76f, 0.69f, 0.76f) else floatArrayOf(0.71f, 0.77f, 0.71f)
+        val ys = if (heavy) floatArrayOf(0.75f, 0.83f, 0.75f, 0.83f) else floatArrayOf(0.77f, 0.84f, 0.77f)
 
         for (i in xs.indices) {
-            val dx = s * xs[i]
-            val dy = s * ys[i]
-            val r = s * 0.042f
+            val dx = w * xs[i]
+            val dy = h * ys[i]
+            val r = h * 0.052f
             val drop = Path().apply {
-                moveTo(dx, dy - r * 1.9f)
-                cubicTo(dx - r * 1.3f, dy, dx - r * 1.1f, dy + r * 1.35f, dx, dy + r * 1.4f)
-                cubicTo(dx + r * 1.1f, dy + r * 1.35f, dx + r * 1.3f, dy, dx, dy - r * 1.9f)
+                moveTo(dx, dy - r * 1.8f)
+                cubicTo(dx - r * 1.3f, dy, dx - r * 1.1f, dy + r * 1.3f, dx, dy + r * 1.35f)
+                cubicTo(dx + r * 1.1f, dy + r * 1.3f, dx + r * 1.3f, dy, dx, dy - r * 1.8f)
                 close()
             }
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -255,21 +260,21 @@ object RealisticWeatherDrawer {
         }
     }
 
-    private fun drawSnowFlakes(c: Canvas, s: Float) {
+    private fun drawSnowFlakes(c: Canvas, w: Float, h: Float) {
         val pts = arrayOf(
-            floatArrayOf(0.30f, 0.73f),
-            floatArrayOf(0.50f, 0.79f),
-            floatArrayOf(0.70f, 0.73f)
+            floatArrayOf(0.30f, 0.78f),
+            floatArrayOf(0.50f, 0.85f),
+            floatArrayOf(0.70f, 0.78f)
         )
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#E0F2FE")
-            strokeWidth = (s * 0.025f).coerceAtLeast(1.5f)
+            strokeWidth = (h * 0.032f).coerceAtLeast(1.5f)
             strokeCap = Paint.Cap.ROUND
         }
-        val r = s * 0.048f
+        val r = h * 0.058f
         for (pt in pts) {
-            val fx = s * pt[0]
-            val fy = s * pt[1]
+            val fx = w * pt[0]
+            val fy = h * pt[1]
             for (k in 0 until 3) {
                 val a = Math.toRadians(k * 60.0)
                 val dx = (cos(a) * r).toFloat()
@@ -279,25 +284,25 @@ object RealisticWeatherDrawer {
         }
     }
 
-    private fun drawLightning(c: Canvas, s: Float) {
+    private fun drawLightning(c: Canvas, w: Float, h: Float) {
         val bolt = Path().apply {
-            moveTo(s * 0.54f, s * 0.54f)
-            lineTo(s * 0.40f, s * 0.73f)
-            lineTo(s * 0.50f, s * 0.73f)
-            lineTo(s * 0.44f, s * 0.90f)
-            lineTo(s * 0.64f, s * 0.67f)
-            lineTo(s * 0.53f, s * 0.67f)
+            moveTo(w * 0.54f, h * 0.54f)
+            lineTo(w * 0.40f, h * 0.76f)
+            lineTo(w * 0.50f, h * 0.76f)
+            lineTo(w * 0.44f, h * 0.96f)
+            lineTo(w * 0.64f, h * 0.69f)
+            lineTo(w * 0.53f, h * 0.69f)
             close()
         }
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(175, 250, 204, 21)
-            maskFilter = BlurMaskFilter((s * 0.03f).coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
+            maskFilter = BlurMaskFilter((h * 0.035f).coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
         }
         c.drawPath(bolt, glow)
 
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
-                s * 0.45f, s * 0.54f, s * 0.58f, s * 0.90f,
+                w * 0.45f, h * 0.54f, w * 0.58f, h * 0.96f,
                 Color.parseColor("#FEF9C3"),
                 Color.parseColor("#F59E0B"),
                 Shader.TileMode.CLAMP
