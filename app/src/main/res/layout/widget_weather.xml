@@ -18,53 +18,67 @@
         android:orientation="vertical">
 
         <!-- Шапка виджета -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/w_header_bar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/widget_header_bar"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="14dp"
-            android:paddingTop="8dp"
-            android:paddingRight="14dp"
-            android:paddingBottom="8dp">
+            android:layout_height="wrap_content">
 
-            <ImageButton
-                android:id="@+id/w_btn_refresh"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:background="@android:color/transparent"
-                android:contentDescription="Обновить"
-                android:padding="2dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_w_refresh" />
+            <ImageView
+                android:id="@+id/w_header_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Фон шапки"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_header_bar" />
 
-            <TextView
-                android:id="@+id/w_city_name"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:id="@+id/w_header_inner"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="Киев"
-                android:textColor="#F8FAFC"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="14dp"
+                android:paddingTop="8dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="8dp">
 
-            <TextView
-                android:id="@+id/w_head_minmax"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="--/--°C"
-                android:textColor="#E2E8F0"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                <ImageButton
+                    android:id="@+id/w_btn_refresh"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="Обновить"
+                    android:padding="2dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_w_refresh" />
+
+                <TextView
+                    android:id="@+id/w_city_name"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="Киев"
+                    android:textColor="#F8FAFC"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/w_head_minmax"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="--/--°C"
+                    android:textColor="#E2E8F0"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Основное тело виджета -->
         <LinearLayout
+            android:id="@+id/w_body_row"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -102,6 +116,18 @@
                     android:textStyle="normal"
                     android:timeZone="Europe/Kyiv" />
 
+                <TextClock
+                    android:id="@+id/w_clock_bold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="h:mm a"
+                    android:format24Hour="HH:mm"
+                    android:textColor="#F8FAFC"
+                    android:textSize="44sp"
+                    android:textStyle="bold"
+                    android:timeZone="Europe/Kyiv"
+                    android:visibility="gone" />
+
                 <TextView
                     android:id="@+id/w_humidity"
                     android:layout_width="wrap_content"
@@ -136,7 +162,7 @@
                     android:layout_height="wrap_content"
                     android:text="--°C"
                     android:textColor="#F8FAFC"
-                    android:textSize="26sp"
+                    android:textSize="24sp"
                     android:textStyle="bold" />
             </LinearLayout>
 

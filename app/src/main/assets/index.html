@@ -1055,7 +1055,7 @@
       color: var(--accent);
     }
 
-    .settings-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .settings-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 6px; }
     .settings-tab-btn { padding: 7px 6px; font-size: 0.84em; }
     .settings-body { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; max-height: 58vh; }
     .set-group { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -1429,6 +1429,7 @@
       <div class="settings-tabs" id="settings-tabs">
         <button type="button" class="w-btn settings-tab-btn active" data-stab="appearance">🎨 Вид и темы</button>
         <button type="button" class="w-btn settings-tab-btn" data-stab="typography">🔤 Иконки и текст</button>
+        <button type="button" class="w-btn settings-tab-btn" data-stab="widget">📱 Виджет</button>
         <button type="button" class="w-btn settings-tab-btn" data-stab="blocks">🧩 Блоки</button>
         <button type="button" class="w-btn settings-tab-btn" data-stab="data">⚡ Формат / JSON</button>
       </div>
@@ -1564,6 +1565,42 @@
         widgetOpacity: 100,
         widgetBlur: 14,
         androidWidgetScale: 125,
+        iconStyle: 'realistic3d',
+        aw: {
+          headerOpacity: 70,
+          textMode: 'auto',
+          textColor: '#F8FAFC',
+          subTextColor: '#CBD5E1',
+          clockSize: 46,
+          clockBold: false,
+          curTempSize: 26,
+          mainIconSize: 86,
+          miniIconSize: 48,
+          citySize: 18,
+          minMaxSize: 15,
+          condSize: 17,
+          detailsSize: 14,
+          daysTextSize: 13,
+          extraSize: 13,
+          padH: 14,
+          padV: 6,
+          headerPadV: 7,
+          daysPadV: 6,
+          showHeader: true,
+          showRefreshBtn: true,
+          showHeaderMinMax: true,
+          showDate: true,
+          showClock: true,
+          showHumidity: true,
+          showCurTemp: true,
+          showCond: true,
+          showFeels: true,
+          showPressure: true,
+          showWind: true,
+          showDivider: true,
+          show5Days: true,
+          showExtra: true
+        },
         widgetIconSize: 78,
         widgetMiniIconSize: 44,
         fontFamily: 'system',
@@ -1834,7 +1871,77 @@
         return WMO_MAP[code] || { text: 'Переменная погода', icon: 'partly' };
       }
 
+      function renderRealisticSvg(code, isDay = 1, size = 32, fixedSize = false) {
+        const uid = ++svgUid;
+        const type = getWmoInfo(code).icon;
+        const defs = `
+          <defs>
+            <filter id="rBlur${uid}" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="2.6"/>
+            </filter>
+            <filter id="rSoft${uid}" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="1.4"/>
+            </filter>
+            <radialGradient id="rSun${uid}" cx="35%" cy="32%" r="65%">
+              <stop offset="0%" stop-color="#fffbeb"/>
+              <stop offset="30%" stop-color="#fde047"/>
+              <stop offset="72%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </radialGradient>
+            <radialGradient id="rSunGlow${uid}" cx="50%" cy="50%" r="50%">
+              <stop offset="20%" stop-color="rgba(253,224,71,0.75)"/>
+              <stop offset="65%" stop-color="rgba(245,158,11,0.32)"/>
+              <stop offset="100%" stop-color="rgba(245,158,11,0)"/>
+            </radialGradient>
+            <linearGradient id="rCloud${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="54%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <linearGradient id="rDarkCloud${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e2e8f0"/>
+              <stop offset="52%" stop-color="#94a3b8"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+            <linearGradient id="rDrop${uid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#bae6fd"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>`;
+
+        const puffCloud = (dark, misty) => {
+          const fill = dark ? `url(#rDarkCloud${uid})` : `url(#rCloud${uid})`;
+          const flt = misty ? `filter="url(#rBlur${uid})" opacity="0.88"` : `filter="url(#rSoft${uid})"`;
+          return `
+            <ellipse cx="32" cy="48" rx="18" ry="3.5" fill="rgba(0,0,0,0.28)" filter="url(#rBlur${uid})" ${misty ? 'opacity="0"' : ''}/>
+            <g fill="${fill}" ${flt}>
+              <circle cx="21" cy="36" r="9.5"/>
+              <circle cx="32" cy="29" r="12.5"/>
+              <circle cx="43" cy="35" r="10"/>
+              <rect x="13" y="34" width="38" height="13" rx="6.5"/>
+            </g>
+            <ellipse cx="31" cy="25" rx="9" ry="5" fill="rgba(255,255,255,0.55)" filter="url(#rBlur${uid})"/>`;
+        };
+        const rSun = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r * 1.9}" fill="url(#rSunGlow${uid})"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#rSun${uid})"/><ellipse cx="${cx}" cy="${cy - r * 0.4}" rx="${r * 0.65}" ry="${r * 0.35}" fill="rgba(255,255,255,0.42)"/>`;
+        const rMoon = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r * 1.7}" fill="rgba(254,243,199,0.2)"/><path d="M${cx + r * 0.3} ${cy - r * 0.9}a${r} ${r} 0 1 0 ${r * 0.85} ${r * 1.45} ${r * 0.82} ${r * 0.82} 0 1 1-${r * 0.85}-${r * 1.45}z" fill="#fef08a"/>`;
+        const rDrop = (x, y) => `<path d="M${x} ${y} C${x - 3} ${y + 5} ${x - 3} ${y + 9} ${x} ${y + 10} C${x + 3} ${y + 9} ${x + 3} ${y + 5} ${x} ${y} Z" fill="url(#rDrop${uid})"/>`;
+
+        let inner = '';
+        if (type === 'clear') inner = isDay ? rSun(32, 32, 15) : rMoon(32, 32, 14);
+        else if (type === 'partly') inner = `${isDay ? rSun(35, 24, 12.5) : rMoon(36, 23, 10.5)}<g transform="translate(0,4) scale(0.92)">${puffCloud(false, false)}</g>`;
+        else if (type === 'cloudy') inner = puffCloud(true, false);
+        else if (type === 'fog') inner = puffCloud(false, true);
+        else if (type === 'drizzle' || type === 'rain' || type === 'heavy_rain') inner = `<g transform="translate(0,-5) scale(0.94)">${puffCloud(true, false)}</g>${rDrop(22, 46)}${rDrop(32, 49)}${rDrop(42, 46)}`;
+        else if (type === 'snow' || type === 'heavy_snow') inner = `<g transform="translate(0,-5) scale(0.94)">${puffCloud(false, false)}</g><g fill="#e0f2fe"><circle cx="22" cy="51" r="2.6"/><circle cx="32" cy="55" r="2.6"/><circle cx="42" cy="51" r="2.6"/></g>`;
+        else if (type === 'sleet') inner = `<g transform="translate(0,-5) scale(0.94)">${puffCloud(true, false)}</g>${rDrop(24, 46)}<circle cx="40" cy="52" r="2.6" fill="#e0f2fe"/>`;
+        else if (type === 'thunder') inner = `<g transform="translate(0,-5) scale(0.94)">${puffCloud(true, false)}</g><polygon points="34,37 24,50 31,50 27,61 42,46 34,46" fill="#fde047" filter="url(#rSoft${uid})"/>`;
+
+        const cls = fixedSize ? '' : 'w-svg-icon';
+        return `<svg class="${cls}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${defs}${inner}</svg>`;
+      }
+
       function renderWeatherSvg(code, isDay = 1, size = 32, fixedSize = false) {
+        if (settings.iconStyle === 'realistic3d') return renderRealisticSvg(code, isDay, size, fixedSize);
         const uid = ++svgUid;
         const type = getWmoInfo(code).icon;
         const defs = `
@@ -3099,6 +3206,7 @@
             </div>
             <div class="neu-inset-box set-group">
               <div class="set-group-title">Виджет: темы и прозрачность</div>
+              ${mkSelect('iconStyle', 'Стиль иконок погоды', 'В приложении и на виджете рабочего стола', [['realistic3d', '🌤 3D Фотореализм (как на скрине)'], ['vector', '✨ Чёткий вектор']])}
               ${mkSelect('widgetBg', 'Тема виджета погоды', 'Фон и атмосфера карточки', Object.entries(WIDGET_THEMES))}
               ${mkRange('widgetOpacity', 'Прозрачность фона виджета', 'Текст и иконки остаются чёткими', 15, 100, 5, '%')}
               ${mkRange('widgetBlur', 'Размытие под виджетом', 'Эффект матового стекла', 0, 24, 2, 'px')}
@@ -3114,6 +3222,68 @@
               ${mkRange('cardPadding', 'Внутренний отступ карточек', '', 6, 24, 1, 'px')}
               ${mkRange('maxWidth', 'Ширина контейнера', '', 420, 1200, 20, 'px')}
               ${mkSwitch('compactMode', 'Компактный режим', 'Уменьшенные отступы для экономии места')}
+            </div>`;
+        } else if (state.activeSettingsTab === 'widget') {
+          box.innerHTML = `
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Быстрые действия и пресет</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="w-btn primary" id="btn-wtab-preset-screen">✨ Как на скрине (3D + стекло)</button>
+                <button type="button" class="w-btn" id="btn-wtab-pin" style="display:${window.AndroidWidget ? 'inline-flex' : 'none'};">📌 На экран</button>
+                <button type="button" class="w-btn" id="btn-wtab-refresh" style="display:${window.AndroidWidget ? 'inline-flex' : 'none'};">↻ Обновить</button>
+                <button type="button" class="w-btn" id="btn-wtab-reset">↺ Сбросить виджет</button>
+              </div>
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Иконки, фон и цвета виджета</div>
+              ${mkSelect('iconStyle', 'Стиль иконок погоды', '', [['realistic3d', '🌤 3D Фотореализм (как на скрине)'], ['vector', '✨ Чёткий вектор']])}
+              ${mkSelect('widgetBg', 'Тема фона виджета', '', Object.entries(WIDGET_THEMES))}
+              ${mkRange('widgetOpacity', 'Прозрачность фона виджета', '0% — полностью прозрачный как на скрине', 0, 100, 5, '%')}
+              ${mkRange('aw.headerOpacity', 'Прозрачность верхней шапки', '0% — шапка без заливки', 0, 100, 5, '%')}
+              ${mkSelect('aw.textMode', 'Цвета текста виджета', '', [['auto', 'Авто по теме'], ['custom', 'Свои цвета']])}
+              <div id="aw-custom-colors" style="display:${settings.aw.textMode === 'custom' ? 'flex' : 'none'}; flex-direction:column; gap:8px;">
+                ${mkColor('aw.textColor', 'Основной текст (часы, город, темп.)')}
+                ${mkColor('aw.subTextColor', 'Второстепенный текст (дата, детали)')}
+              </div>
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Размеры каждой детали отдельно</div>
+              ${mkRange('androidWidgetScale', 'Общий масштаб виджета', 'Пропорционально меняет всё', 60, 220, 5, '%')}
+              ${mkRange('aw.clockSize', 'Размер часов', '', 16, 100, 2, 'sp')}
+              ${mkSwitch('aw.clockBold', 'Жирные часы', '')}
+              ${mkRange('aw.mainIconSize', 'Размер главной иконки погоды', '', 36, 190, 2, 'dp')}
+              ${mkRange('aw.miniIconSize', 'Размер мини-иконок (5 дней)', '', 20, 110, 2, 'dp')}
+              ${mkRange('aw.curTempSize', 'Размер текущей температуры', '', 12, 80, 1, 'sp')}
+              ${mkRange('aw.citySize', 'Размер названия города', '', 10, 40, 1, 'sp')}
+              ${mkRange('aw.minMaxSize', 'Размер Мин/Макс в шапке', '', 10, 36, 1, 'sp')}
+              ${mkRange('aw.condSize', 'Размер состояния (Ясно/Туман)', '', 10, 40, 1, 'sp')}
+              ${mkRange('aw.detailsSize', 'Размер деталей (Дата, Влажность, Давление, Ветер)', '', 9, 34, 1, 'sp')}
+              ${mkRange('aw.daysTextSize', 'Размер текста в полосе 5 дней', '', 9, 32, 1, 'sp')}
+              ${mkRange('aw.extraSize', 'Размер нижней строки (Осадки/Солнце)', '', 9, 32, 1, 'sp')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Отступы внутри виджета</div>
+              ${mkRange('aw.padH', 'Отступы слева и справа', '', 2, 28, 1, 'dp')}
+              ${mkRange('aw.padV', 'Отступы тела виджета (верх/низ)', '', 2, 24, 1, 'dp')}
+              ${mkRange('aw.headerPadV', 'Высота/отступ шапки', '', 2, 20, 1, 'dp')}
+              ${mkRange('aw.daysPadV', 'Отступ полосы 5 дней', '', 2, 20, 1, 'dp')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Показ отдельных элементов</div>
+              ${mkSwitch('aw.showHeader', 'Верхняя шапка', '')}
+              ${mkSwitch('aw.showRefreshBtn', 'Кнопка обновления ↻ в шапке', '')}
+              ${mkSwitch('aw.showHeaderMinMax', 'Мин/Макс в шапке', '')}
+              ${mkSwitch('aw.showDate', 'Дата', '')}
+              ${mkSwitch('aw.showClock', 'Часы', '')}
+              ${mkSwitch('aw.showHumidity', 'Влажность', '')}
+              ${mkSwitch('aw.showCurTemp', 'Текущая температура', '')}
+              ${mkSwitch('aw.showCond', 'Название погоды (Туман/Ясно)', '')}
+              ${mkSwitch('aw.showFeels', 'Ощущается как', '')}
+              ${mkSwitch('aw.showPressure', 'Давление', '')}
+              ${mkSwitch('aw.showWind', 'Ветер', '')}
+              ${mkSwitch('aw.showDivider', 'Разделительная линия', '')}
+              ${mkSwitch('aw.show5Days', 'Полоса прогноза на 5 дней', '')}
+              ${mkSwitch('aw.showExtra', 'Нижняя строка (Осадки, Восход, Закат)', '')}
             </div>`;
         } else if (state.activeSettingsTab === 'typography') {
           box.innerHTML = `

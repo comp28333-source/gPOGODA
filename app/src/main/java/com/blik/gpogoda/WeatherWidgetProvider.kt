@@ -80,10 +80,28 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private fun dpToPx(context: Context, dp: Int): Int {
+            return (dp * context.resources.displayMetrics.density).roundToInt()
+        }
+
+        private fun renderWeatherIcon(
+            context: Context,
+            style: String,
+            code: Int,
+            isDay: Int,
+            dpSize: Float
+        ): Bitmap {
+            return if (style == "realistic3d") {
+                RealisticWeatherDrawer.drawIconBitmap(context, code, isDay, dpSize)
+            } else {
+                drawableToBitmap(context, WeatherRepository.wmoIconRes(code, isDay), dpSize)
+            }
+        }
+
         private fun drawableToBitmap(context: Context, resId: Int, dpSize: Float): Bitmap {
             val deviceDensity = context.resources.displayMetrics.density
             val renderDensity = minOf(deviceDensity, 2.2f)
-            val px = (dpSize * renderDensity).roundToInt().coerceIn(28, 280)
+            val px = (dpSize * renderDensity).roundToInt().coerceIn(28, 300)
             val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             bmp.density = (160f * renderDensity).roundToInt()
             val canvas = Canvas(bmp)
@@ -100,44 +118,71 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val ws = AppStorage.getWidgetSettings(context)
             val city = AppStorage.getCity(context)
 
-            val scale = (ws.uiScale.coerceIn(70, 150) / 100f) * (ws.androidWidgetScale.coerceIn(70, 220) / 100f)
-            val baseSp = ws.baseFontSize.coerceIn(11, 28).toFloat()
-            val clockSp = (ws.clockFontSize.coerceIn(24, 96) * 0.90f * scale).coerceIn(22f, 96f)
-            val curTempSp = (ws.tempFontSize.coerceIn(22, 92) * 0.58f * scale).coerceIn(18f, 72f)
-            val headerSp = (baseSp * 1.12f * scale).coerceIn(13f, 34f)
-            val minMaxSp = (baseSp * 0.98f * scale).coerceIn(12f, 30f)
-            val infoSp = (baseSp * 0.92f * scale).coerceIn(11f, 28f)
-            val condSp = (baseSp * 1.08f * scale).coerceIn(13f, 34f)
-            val miniSp = (baseSp * 0.85f * scale).coerceIn(10f, 26f)
+            val scale = (ws.androidWidgetScale.coerceIn(60, 220) / 100f)
 
-            val mainIconDp = (ws.widgetIconSize.coerceIn(48, 170) * 0.90f * scale).coerceIn(42f, 170f)
-            val miniIconDp = (ws.widgetMiniIconSize.coerceIn(28, 96) * 0.88f * scale).coerceIn(24f, 92f)
+            val clockSp = (ws.clockSize.coerceIn(16, 100) * scale).coerceIn(16f, 110f)
+            val curTempSp = (ws.curTempSize.coerceIn(12, 80) * scale).coerceIn(12f, 90f)
+            val citySp = (ws.citySize.coerceIn(10, 40) * scale).coerceIn(10f, 44f)
+            val minMaxSp = (ws.minMaxSize.coerceIn(10, 36) * scale).coerceIn(10f, 40f)
+            val condSp = (ws.condSize.coerceIn(10, 40) * scale).coerceIn(10f, 44f)
+            val detailsSp = (ws.detailsSize.coerceIn(9, 34) * scale).coerceIn(9f, 38f)
+            val daysSp = (ws.daysTextSize.coerceIn(9, 32) * scale).coerceIn(9f, 36f)
+            val extraSp = (ws.extraSize.coerceIn(9, 32) * scale).coerceIn(9f, 36f)
 
-            views.setTextViewTextSize(R.id.w_city_name, TypedValue.COMPLEX_UNIT_SP, headerSp)
+            val mainIconDp = (ws.mainIconSize.coerceIn(36, 190) * scale).coerceIn(36f, 210f)
+            val miniIconDp = (ws.miniIconSize.coerceIn(20, 110) * scale).coerceIn(20f, 120f)
+
+            views.setTextViewTextSize(R.id.w_city_name, TypedValue.COMPLEX_UNIT_SP, citySp)
             views.setTextViewTextSize(R.id.w_head_minmax, TypedValue.COMPLEX_UNIT_SP, minMaxSp)
-            views.setTextViewTextSize(R.id.w_date_str, TypedValue.COMPLEX_UNIT_SP, infoSp)
+            views.setTextViewTextSize(R.id.w_date_str, TypedValue.COMPLEX_UNIT_SP, detailsSp)
             views.setTextViewTextSize(R.id.w_clock, TypedValue.COMPLEX_UNIT_SP, clockSp)
-            views.setTextViewTextSize(R.id.w_humidity, TypedValue.COMPLEX_UNIT_SP, infoSp)
+            views.setTextViewTextSize(R.id.w_clock_bold, TypedValue.COMPLEX_UNIT_SP, clockSp)
+            views.setTextViewTextSize(R.id.w_humidity, TypedValue.COMPLEX_UNIT_SP, detailsSp)
             views.setTextViewTextSize(R.id.w_cur_temp, TypedValue.COMPLEX_UNIT_SP, curTempSp)
             views.setTextViewTextSize(R.id.w_cond, TypedValue.COMPLEX_UNIT_SP, condSp)
-            views.setTextViewTextSize(R.id.w_feels, TypedValue.COMPLEX_UNIT_SP, infoSp)
-            views.setTextViewTextSize(R.id.w_pressure, TypedValue.COMPLEX_UNIT_SP, infoSp)
-            views.setTextViewTextSize(R.id.w_wind, TypedValue.COMPLEX_UNIT_SP, infoSp)
-            views.setTextViewTextSize(R.id.w_extra_line, TypedValue.COMPLEX_UNIT_SP, miniSp)
+            views.setTextViewTextSize(R.id.w_feels, TypedValue.COMPLEX_UNIT_SP, detailsSp)
+            views.setTextViewTextSize(R.id.w_pressure, TypedValue.COMPLEX_UNIT_SP, detailsSp)
+            views.setTextViewTextSize(R.id.w_wind, TypedValue.COMPLEX_UNIT_SP, detailsSp)
+            views.setTextViewTextSize(R.id.w_extra_line, TypedValue.COMPLEX_UNIT_SP, extraSp)
 
+            // Отступы секций
+            val ph = dpToPx(context, ws.padH.coerceIn(2, 28))
+            val pv = dpToPx(context, ws.padV.coerceIn(2, 24))
+            val hpv = dpToPx(context, ws.headerPadV.coerceIn(2, 20))
+            val dpv = dpToPx(context, ws.daysPadV.coerceIn(2, 20))
+            views.setViewPadding(R.id.w_header_inner, ph, hpv, ph, hpv)
+            views.setViewPadding(R.id.w_body_row, ph, pv, ph, pv)
+            views.setViewPadding(R.id.w_5days_row, (ph * 0.5f).roundToInt(), dpv, (ph * 0.5f).roundToInt(), dpv)
+            views.setViewPadding(R.id.w_extra_line, ph, 0, ph, pv)
+
+            // Фон и прозрачность
             val bgRes = resolveWidgetBg(ws.widgetBg, snap)
             views.setImageViewResource(R.id.w_bg_image, bgRes)
-            val alpha = (ws.widgetOpacity.coerceIn(15, 100) * 255 / 100).coerceIn(38, 255)
-            views.setInt(R.id.w_bg_image, "setImageAlpha", alpha)
+            val bgAlpha = (ws.widgetOpacity.coerceIn(0, 100) * 255 / 100).coerceIn(0, 255)
+            views.setInt(R.id.w_bg_image, "setImageAlpha", bgAlpha)
 
-            val isLightBg = ws.widgetBg == "frost"
-            val primaryColor = if (isLightBg) Color.parseColor("#0F172A") else Color.parseColor("#F8FAFC")
-            val secondaryColor = if (isLightBg) Color.parseColor("#334155") else Color.parseColor("#CBD5E1")
+            val headerAlpha = (ws.headerOpacity.coerceIn(0, 100) * 255 / 100).coerceIn(0, 255)
+            views.setInt(R.id.w_header_bg, "setImageAlpha", headerAlpha)
+
+            // Цвета текста
+            val isLightBg = ws.widgetBg == "frost" && ws.widgetOpacity > 45
+            val defaultPrimary = if (isLightBg) Color.parseColor("#0F172A") else Color.parseColor("#F8FAFC")
+            val defaultSecondary = if (isLightBg) Color.parseColor("#334155") else Color.parseColor("#CBD5E1")
+
+            val primaryColor = if (ws.textMode == "custom") {
+                try { Color.parseColor(ws.textColor) } catch (_: Exception) { defaultPrimary }
+            } else defaultPrimary
+
+            val secondaryColor = if (ws.textMode == "custom") {
+                try { Color.parseColor(ws.subTextColor) } catch (_: Exception) { defaultSecondary }
+            } else defaultSecondary
+
             val dividerColor = if (isLightBg) Color.parseColor("#260F172A") else Color.parseColor("#33FFFFFF")
 
             views.setTextColor(R.id.w_city_name, primaryColor)
             views.setTextColor(R.id.w_head_minmax, primaryColor)
             views.setTextColor(R.id.w_clock, primaryColor)
+            views.setTextColor(R.id.w_clock_bold, primaryColor)
             views.setTextColor(R.id.w_cur_temp, primaryColor)
             views.setTextColor(R.id.w_cond, primaryColor)
             views.setTextColor(R.id.w_date_str, secondaryColor)
@@ -152,6 +197,8 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 val fmt = if (ws.timeFormat == "12h") "h:mm a" else "HH:mm"
                 views.setCharSequence(R.id.w_clock, "setFormat24Hour", fmt)
                 views.setCharSequence(R.id.w_clock, "setFormat12Hour", fmt)
+                views.setCharSequence(R.id.w_clock_bold, "setFormat24Hour", fmt)
+                views.setCharSequence(R.id.w_clock_bold, "setFormat12Hour", fmt)
             } catch (_: Exception) {
             }
 
@@ -180,7 +227,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 )
                 views.setImageViewBitmap(
                     R.id.w_main_icon,
-                    drawableToBitmap(context, WeatherRepository.wmoIconRes(snap.weatherCode, snap.isDay), mainIconDp)
+                    renderWeatherIcon(context, ws.iconStyle, snap.weatherCode, snap.isDay, mainIconDp)
                 )
 
                 val dayLblIds = intArrayOf(R.id.w_d0_lbl, R.id.w_d1_lbl, R.id.w_d2_lbl, R.id.w_d3_lbl, R.id.w_d4_lbl)
@@ -191,15 +238,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                     val item = snap.days.getOrNull(i)
                     views.setTextColor(dayLblIds[i], primaryColor)
                     views.setTextColor(dayTempIds[i], secondaryColor)
-                    views.setTextViewTextSize(dayLblIds[i], TypedValue.COMPLEX_UNIT_SP, miniSp)
-                    views.setTextViewTextSize(dayTempIds[i], TypedValue.COMPLEX_UNIT_SP, miniSp)
+                    views.setTextViewTextSize(dayLblIds[i], TypedValue.COMPLEX_UNIT_SP, daysSp)
+                    views.setTextViewTextSize(dayTempIds[i], TypedValue.COMPLEX_UNIT_SP, daysSp)
                     if (item != null) {
                         val dMax = WeatherRepository.convertTemp(item.maxTemp, tUnit)
                         val dMin = WeatherRepository.convertTemp(item.minTemp, tUnit)
                         views.setTextViewText(dayLblIds[i], item.label)
                         views.setImageViewBitmap(
                             dayIconIds[i],
-                            drawableToBitmap(context, WeatherRepository.wmoIconRes(item.code, 1), miniIconDp)
+                            renderWeatherIcon(context, ws.iconStyle, item.code, 1, miniIconDp)
                         )
                         views.setTextViewText(dayTempIds[i], "$dMax/$dMin°")
                     }
@@ -215,16 +262,26 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.w_cond, "Нажмите ↻ для загрузки")
                 views.setImageViewBitmap(
                     R.id.w_main_icon,
-                    drawableToBitmap(context, R.drawable.ic_w_partly, mainIconDp)
+                    renderWeatherIcon(context, ws.iconStyle, 2, 1, mainIconDp)
                 )
             }
 
+            // Видимость каждой детали отдельно
             views.setViewVisibility(R.id.w_header_bar, if (ws.showHeader) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_btn_refresh, if (ws.showRefreshBtn) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_head_minmax, if (ws.showHeaderMinMax) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.w_date_str, if (ws.showDate) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.w_clock, if (ws.showClock) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_clock, if (ws.showClock && !ws.clockBold) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_clock_bold, if (ws.showClock && ws.clockBold) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.w_humidity, if (ws.showHumidity) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.w_details_right, if (ws.showDetailsRight) View.VISIBLE else View.GONE)
-            views.setViewVisibility(R.id.w_divider, if (ws.show5Days) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_cur_temp, if (ws.showCurTemp) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_cond, if (ws.showCond) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_feels, if (ws.showFeels) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_pressure, if (ws.showPressure) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_wind, if (ws.showWind) View.VISIBLE else View.GONE)
+            val anyRight = ws.showCond || ws.showFeels || ws.showPressure || ws.showWind
+            views.setViewVisibility(R.id.w_details_right, if (anyRight) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.w_divider, if (ws.showDivider && ws.show5Days) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.w_5days_row, if (ws.show5Days) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.w_extra_line, if (ws.showExtra) View.VISIBLE else View.GONE)
 
