@@ -1,0 +1,3460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Погода UA и Фазы Луны</title>
+  <style>
+    :root {
+      --bg: #181c23;
+      --surface: #202630;
+      --surface-alt: #262d39;
+      --input-bg: #191e26;
+      --text: #eef2f7;
+      --text-muted: #8d99ab;
+      --accent: #007aff;
+      --accent-contrast: #ffffff;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --shadow-light: rgba(255, 255, 255, 0.055);
+      --shadow-dark: rgba(0, 0, 0, 0.58);
+      --shadow-depth: 5px;
+      --shadow-blur: 12px;
+      --radius: 12px;
+      --font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+
+      --ui-scale: 1;
+      --base-font-size: 14px;
+      --temp-font-size: 46px;
+      --clock-font-size: 46px;
+      --heading-font-size: 12px;
+      --icon-scale: 1;
+      --widget-opacity: 1;
+      --widget-blur: 14px;
+      --block-gap: 12px;
+      --card-padding: 14px;
+      --app-max-width: 740px;
+      --temp-weight: 800;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-family);
+      font-size: var(--base-font-size);
+      line-height: 1.4;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding: 10px 10px 30px;
+    }
+
+    .app-wrap {
+      width: min(100%, var(--app-max-width));
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--block-gap);
+      zoom: var(--ui-scale);
+    }
+
+    .neu-card {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: calc(var(--radius) * 1.25);
+      padding: var(--card-padding);
+      box-shadow:
+        calc(var(--shadow-depth) * -0.7) calc(var(--shadow-depth) * -0.7) var(--shadow-blur) var(--shadow-light),
+        calc(var(--shadow-depth) * 0.85) calc(var(--shadow-depth) * 0.85) var(--shadow-blur) var(--shadow-dark);
+      transition: padding 0.2s ease, border-radius 0.2s ease, background-color 0.2s ease;
+    }
+
+    body.style-flat .neu-card {
+      box-shadow: none;
+      border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+    }
+
+    body.style-glass .neu-card {
+      background: color-mix(in srgb, var(--surface) 68%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.26);
+    }
+
+    .neu-inset-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: calc(var(--radius) * 0.9);
+      box-shadow:
+        inset 2px 2px 6px var(--shadow-dark),
+        inset -2px -2px 5px var(--shadow-light);
+    }
+
+    body.style-flat .neu-inset-box,
+    body.style-glass .neu-inset-box {
+      box-shadow: none;
+      border-color: color-mix(in srgb, var(--text) 10%, transparent);
+    }
+
+    .w-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+      border-radius: calc(var(--radius) * 0.85);
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.93em;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow:
+        calc(var(--shadow-depth) * -0.5) calc(var(--shadow-depth) * -0.5) calc(var(--shadow-blur) * 0.65) var(--shadow-light),
+        calc(var(--shadow-depth) * 0.6) calc(var(--shadow-depth) * 0.6) calc(var(--shadow-blur) * 0.7) var(--shadow-dark);
+      transition: transform 0.12s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    body.style-flat .w-btn,
+    body.style-glass .w-btn {
+      box-shadow: none;
+      border-color: color-mix(in srgb, var(--text) 13%, transparent);
+    }
+
+    .w-btn:active { transform: scale(0.96); }
+    .w-btn.active,
+    .w-btn.primary {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: transparent;
+    }
+
+    .w-input,
+    .w-select {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+      border-radius: calc(var(--radius) * 0.85);
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 1em;
+      outline: none;
+      box-shadow:
+        inset 2px 2px 6px var(--shadow-dark),
+        inset -2px -2px 5px var(--shadow-light);
+    }
+
+    .main-nav-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+    }
+
+    .main-tabs {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .main-tab-btn {
+      padding: 10px 12px;
+      font-size: 1em;
+      font-weight: 700;
+      border-radius: calc(var(--radius) * 0.85);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .main-tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 38%, transparent);
+    }
+
+    .nav-gear-btn {
+      min-width: 42px;
+      min-height: 40px;
+      padding: 8px 10px;
+      font-size: 1.15em;
+    }
+
+    .floating-settings-btn {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 80;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: none;
+      font-size: 18px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: var(--block-gap);
+    }
+    .tab-view.active { display: flex; }
+
+    .collapse-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .collapsed-block .collapse-head { margin-bottom: 0; }
+    .collapsed-block .collapse-body { display: none !important; }
+
+    .collapse-btn {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .collapse-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    .section-title {
+      font-size: var(--heading-font-size);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .city-trigger {
+      flex: 1;
+      min-width: 170px;
+      justify-content: space-between;
+      padding: 9px 12px;
+      text-align: left;
+    }
+
+    .city-trigger-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .city-trigger-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .city-trigger-name {
+      font-size: 1.08em;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .city-trigger-sub {
+      font-size: 0.8em;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      padding: 8px 10px;
+      font-size: 0.9em;
+      min-height: 38px;
+    }
+
+    .refresh-icon-btn {
+      width: 40px;
+      height: 38px;
+      padding: 0;
+      position: relative;
+      color: var(--accent);
+    }
+
+    .refresh-icon-btn svg {
+      width: 21px;
+      height: 21px;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+
+    .refresh-icon-btn:hover svg {
+      transform: rotate(35deg) scale(1.06);
+    }
+
+    .refresh-icon-btn.is-loading svg {
+      animation: spinRefresh 0.85s linear infinite;
+    }
+
+    @keyframes spinRefresh {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Вкладки выбранных городов */
+    .city-tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 9px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .city-tabs-bar::-webkit-scrollbar { display: none; }
+
+    .city-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px 5px 11px;
+      border-radius: 999px;
+      font-size: 0.86em;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .city-tab:active { transform: scale(0.97); }
+
+    .city-tab.active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: transparent;
+      box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 36%, transparent);
+    }
+
+    .city-tab-temp {
+      font-size: 0.9em;
+      font-weight: 800;
+      opacity: 0.92;
+    }
+
+    .city-tab-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(128, 140, 160, 0.22);
+      color: inherit;
+      font-size: 11px;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0.82;
+    }
+    .city-tab.active .city-tab-close {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .city-tab-close:hover { opacity: 1; background: rgba(239, 68, 68, 0.72); color: #fff; }
+
+    .city-tab-add {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.86em;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .city-tab-add:hover {
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+
+    /* Главная карточка-виджет с прозрачностью и реалистичной атмосферой */
+    .widget-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: calc(var(--radius) * 1.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(var(--widget-blur));
+      -webkit-backdrop-filter: blur(var(--widget-blur));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+    }
+
+    .widget-bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      opacity: var(--widget-opacity);
+      pointer-events: none;
+      transition: opacity 0.2s ease, background 0.35s ease;
+    }
+
+    .widget-fx-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .widget-header,
+    .widget-card > .collapse-body {
+      position: relative;
+      z-index: 2;
+    }
+    /* 11 тем виджета */
+    .widget-card.bg-stars .widget-bg-layer {
+      background:
+        radial-gradient(1.3px 1.3px at 14% 22%, rgba(255,255,255,0.9), transparent 60%),
+        radial-gradient(1.6px 1.6px at 28% 68%, rgba(180,215,255,0.75), transparent 60%),
+        radial-gradient(1.1px 1.1px at 42% 15%, rgba(255,255,255,0.8), transparent 60%),
+        radial-gradient(1.7px 1.7px at 56% 42%, rgba(147,197,253,0.7), transparent 60%),
+        radial-gradient(1.2px 1.2px at 72% 18%, rgba(255,255,255,0.9), transparent 60%),
+        radial-gradient(1.5px 1.5px at 84% 62%, rgba(191,219,254,0.8), transparent 60%),
+        radial-gradient(1.1px 1.1px at 91% 28%, rgba(255,255,255,0.85), transparent 60%),
+        radial-gradient(1.4px 1.4px at 8% 82%, rgba(255,255,255,0.65), transparent 60%),
+        radial-gradient(circle at 18% 35%, rgba(37, 99, 235, 0.28), transparent 54%),
+        radial-gradient(circle at 82% 25%, rgba(56, 189, 248, 0.2), transparent 50%),
+        linear-gradient(180deg, #161d29 0%, #10141c 58%, #0c1017 100%);
+    }
+
+    .widget-card.bg-aurora .widget-bg-layer {
+      background:
+        radial-gradient(ellipse at 20% 18%, rgba(16, 185, 129, 0.42), transparent 52%),
+        radial-gradient(ellipse at 75% 24%, rgba(56, 189, 248, 0.36), transparent 50%),
+        radial-gradient(ellipse at 50% 80%, rgba(139, 92, 246, 0.32), transparent 58%),
+        linear-gradient(175deg, #06131f 0%, #0b1b2b 55%, #111328 100%);
+    }
+
+    .widget-card.bg-sunset .widget-bg-layer {
+      background:
+        radial-gradient(circle at 78% 22%, rgba(253, 224, 71, 0.42), transparent 46%),
+        linear-gradient(160deg, #7c2d12 0%, #be185d 45%, #312e81 100%);
+    }
+
+    .widget-card.bg-ocean .widget-bg-layer {
+      background:
+        radial-gradient(circle at 25% 20%, rgba(34, 211, 238, 0.28), transparent 50%),
+        radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.25), transparent 50%),
+        linear-gradient(175deg, #082f49 0%, #0c4a6e 50%, #062133 100%);
+    }
+
+    .widget-card.bg-cyber .widget-bg-layer {
+      background:
+        radial-gradient(circle at 16% 24%, rgba(236, 72, 153, 0.32), transparent 46%),
+        radial-gradient(circle at 84% 72%, rgba(6, 182, 212, 0.32), transparent 48%),
+        linear-gradient(165deg, #090d1a 0%, #160c28 55%, #06131f 100%);
+    }
+
+    .widget-card.bg-emerald .widget-bg-layer {
+      background:
+        radial-gradient(circle at 75% 20%, rgba(52, 211, 153, 0.24), transparent 50%),
+        linear-gradient(170deg, #052e16 0%, #064e3b 52%, #022c22 100%);
+    }
+
+    .widget-card.bg-graphite .widget-bg-layer {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), transparent 55%),
+        linear-gradient(180deg, #27272a 0%, #18181b 60%, #09090b 100%);
+    }
+
+    .widget-card.bg-frost {
+      color: #0f172a;
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+    .widget-card.bg-frost .widget-bg-layer {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.75), transparent 50%),
+        linear-gradient(165deg, #e0f2fe 0%, #bae6fd 55%, #dbeafe 100%);
+    }
+
+    .widget-card.bg-theme {
+      color: var(--text);
+      border-color: var(--border-subtle);
+    }
+    .widget-card.bg-theme .widget-bg-layer {
+      background: linear-gradient(180deg, var(--surface-alt) 0%, var(--surface) 100%);
+    }
+
+    .widget-card.bg-solid {
+      color: var(--text);
+      border-color: var(--border-subtle);
+    }
+    .widget-card.bg-solid .widget-bg-layer {
+      background: var(--surface);
+    }
+
+    .widget-card.bg-weather-clear .widget-bg-layer {
+      background:
+        radial-gradient(circle at 78% 18%, rgba(254, 240, 138, 0.48), transparent 44%),
+        linear-gradient(160deg, #0284c7 0%, #1d4ed8 60%, #1e3a8a 100%);
+    }
+    .widget-card.bg-weather-cloudy .widget-bg-layer {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(203, 213, 225, 0.22), transparent 50%),
+        linear-gradient(170deg, #475569 0%, #334155 55%, #1e293b 100%);
+    }
+    .widget-card.bg-weather-rain .widget-bg-layer {
+      background:
+        radial-gradient(circle at 50% 10%, rgba(96, 165, 250, 0.2), transparent 55%),
+        linear-gradient(175deg, #1e293b 0%, #0f172a 65%, #09111f 100%);
+    }
+    .widget-card.bg-weather-snow .widget-bg-layer {
+      background:
+        radial-gradient(circle at 60% 20%, rgba(224, 242, 254, 0.35), transparent 52%),
+        linear-gradient(170deg, #3b5978 0%, #27405c 58%, #182a3f 100%);
+    }
+    .widget-card.bg-weather-fog .widget-bg-layer {
+      background:
+        linear-gradient(180deg, rgba(203, 213, 225, 0.25) 0%, rgba(100, 116, 139, 0.22) 55%, rgba(51, 65, 85, 0.35) 100%),
+        linear-gradient(175deg, #475569 0%, #334155 100%);
+    }
+    .widget-card.bg-weather-storm .widget-bg-layer {
+      background:
+        radial-gradient(circle at 65% 22%, rgba(168, 85, 247, 0.26), transparent 45%),
+        linear-gradient(175deg, #18182b 0%, #111322 60%, #070811 100%);
+    }
+    .widget-card.bg-weather-night .widget-bg-layer {
+      background:
+        radial-gradient(circle at 80% 20%, rgba(147, 197, 253, 0.2), transparent 46%),
+        linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+    }
+
+    /* Анимации реалистичной атмосферы виджета */
+    .fx-star {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+      animation: fxTwinkle 3.6s ease-in-out infinite;
+    }
+    @keyframes fxTwinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.85); }
+      50% { opacity: 0.95; transform: scale(1.2); }
+    }
+
+    .fx-sun-glow {
+      position: absolute;
+      top: -45px;
+      right: -35px;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.42) 0%, rgba(251, 191, 36, 0.14) 45%, transparent 72%);
+      animation: fxPulseSun 5.5s ease-in-out infinite;
+    }
+    @keyframes fxPulseSun {
+      0%, 100% { transform: scale(1); opacity: 0.8; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    .fx-cloud {
+      position: absolute;
+      border-radius: 999px;
+      background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.24), rgba(203, 213, 225, 0.06) 70%, transparent 100%);
+      filter: blur(8px);
+      animation: fxDriftCloud 16s linear infinite;
+    }
+    @keyframes fxDriftCloud {
+      0% { transform: translateX(-25px); opacity: 0.45; }
+      50% { transform: translateX(25px); opacity: 0.72; }
+      100% { transform: translateX(-25px); opacity: 0.45; }
+    }
+
+    .fx-raindrop {
+      position: absolute;
+      top: -24px;
+      width: 1.6px;
+      height: 22px;
+      background: linear-gradient(180deg, transparent, rgba(147, 197, 253, 0.72));
+      border-radius: 2px;
+      transform: rotate(12deg);
+      animation: fxRainFall 1.1s linear infinite;
+    }
+    @keyframes fxRainFall {
+      0% { transform: translateY(-20px) translateX(0) rotate(12deg); opacity: 0; }
+      15% { opacity: 0.8; }
+      100% { transform: translateY(290px) translateX(-34px) rotate(12deg); opacity: 0; }
+    }
+
+    .fx-snowflake {
+      position: absolute;
+      top: -12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 30%, rgba(224, 242, 254, 0.4) 100%);
+      animation: fxSnowFall 4.8s linear infinite;
+    }
+    @keyframes fxSnowFall {
+      0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+      15% { opacity: 0.9; }
+      50% { transform: translateY(140px) translateX(14px); }
+      100% { transform: translateY(290px) translateX(-10px); opacity: 0; }
+    }
+
+    .fx-fog-band {
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      height: 48px;
+      background: linear-gradient(90deg, transparent, rgba(226, 232, 240, 0.2), rgba(226, 232, 240, 0.3), transparent);
+      filter: blur(10px);
+      animation: fxDriftCloud 12s ease-in-out infinite;
+    }
+
+    .fx-lightning {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 60% 25%, rgba(253, 224, 71, 0.25), transparent 60%);
+      opacity: 0;
+      animation: fxFlash 6.5s infinite;
+    }
+    @keyframes fxFlash {
+      0%, 88%, 92%, 95%, 100% { opacity: 0; }
+      89%, 93% { opacity: 0.9; }
+    }
+
+    .widget-header {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 7px 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 8px;
+    }
+
+    .widget-card.bg-theme .widget-header,
+    .widget-card.bg-solid .widget-header {
+      background: color-mix(in srgb, var(--text) 7%, transparent);
+      border-bottom-color: var(--border-subtle);
+    }
+    .widget-card.bg-frost .widget-header {
+      background: rgba(255, 255, 255, 0.42);
+      border-bottom-color: rgba(15, 23, 42, 0.1);
+    }
+
+    .widget-head-left { display: flex; align-items: center; gap: 6px; }
+
+    .widget-bg-toggle {
+      background: rgba(0, 0, 0, 0.26);
+      color: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 0.92;
+      white-space: nowrap;
+    }
+    .widget-card.bg-frost .widget-bg-toggle {
+      background: rgba(255, 255, 255, 0.6);
+      border-color: rgba(15, 23, 42, 0.18);
+    }
+
+    .widget-city-name {
+      font-size: 1.2em;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    .widget-head-minmax {
+      text-align: right;
+      font-size: 1.05em;
+      font-weight: 600;
+      opacity: 0.94;
+      white-space: nowrap;
+    }
+
+    .widget-body {
+      display: grid;
+      grid-template-columns: 1.08fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px 12px;
+    }
+
+    .widget-col-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .widget-date { font-size: 1.08em; font-weight: 400; opacity: 0.92; white-space: nowrap; }
+    .widget-clock {
+      font-size: var(--clock-font-size);
+      font-weight: 300;
+      line-height: 1.04;
+      letter-spacing: -1px;
+      font-variant-numeric: tabular-nums;
+      margin: 2px 0 4px;
+    }
+    .widget-humidity { font-size: 0.98em; opacity: 0.92; }
+
+    .widget-col-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 0 4px;
+    }
+    .widget-cur-temp {
+      font-size: clamp(19px, calc(var(--temp-font-size) * 0.54), 36px);
+      font-weight: var(--temp-weight);
+      line-height: 1.1;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    .widget-col-right {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      font-size: 0.98em;
+      justify-self: end;
+    }
+    .widget-cond { font-size: 1.15em; font-weight: 700; }
+
+    .widget-divider {
+      height: 1px;
+      margin: 0 14px;
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .widget-card.bg-theme .widget-divider,
+    .widget-card.bg-solid .widget-divider {
+      background: var(--border-subtle);
+    }
+    .widget-card.bg-frost .widget-divider {
+      background: rgba(15, 23, 42, 0.14);
+    }
+
+    .widget-5days {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      padding: 10px 8px 12px;
+    }
+
+    .widget-day-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 2px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .widget-day-col:hover,
+    .widget-day-col.active { background: rgba(255, 255, 255, 0.14); }
+    .widget-card.bg-frost .widget-day-col:hover,
+    .widget-card.bg-frost .widget-day-col.active { background: rgba(15, 23, 42, 0.08); }
+
+    .widget-day-lbl { font-size: 0.92em; font-weight: 700; letter-spacing: 0.3px; }
+    .widget-day-temps { font-size: 0.9em; font-weight: 600; white-space: nowrap; }
+
+    .widget-extra-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 14px 12px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85em;
+      opacity: 0.92;
+    }
+    .hero-weather { display: flex; flex-direction: column; gap: 12px; }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .hero-temp-block { display: flex; align-items: center; gap: 14px; }
+    .hero-icon-wrap { width: 68px; height: 68px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .hero-temp { font-size: var(--temp-font-size); font-weight: var(--temp-weight); line-height: 1; letter-spacing: -1px; }
+    .hero-cond-col { display: flex; flex-direction: column; gap: 3px; text-align: right; margin-left: auto; }
+    .hero-cond-text { font-size: 1.15em; font-weight: 700; }
+    .hero-feels { font-size: 0.86em; color: var(--text-muted); }
+    .hero-updated { font-size: 0.8em; color: var(--text-muted); opacity: 0.85; }
+
+    .badges-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.86em;
+      font-weight: 600;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+    }
+    .status-pill.warn { background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.4); color: #fbbf24; }
+    .status-pill.danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.42); color: #f87171; }
+    .status-pill.info {
+      background: color-mix(in srgb, var(--accent) 15%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .metric-cell { padding: 9px 8px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .metric-lbl {
+      font-size: 0.76em;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .metric-val { font-size: 0.98em; font-weight: 700; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .metric-sub { font-size: 0.79em; color: var(--text-muted); line-height: 1.25; }
+
+    .sun-arc-box { padding: 10px 12px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+    .sun-end { display: flex; flex-direction: column; gap: 2px; }
+    .sun-end.right { text-align: right; }
+    .sun-end-lbl { font-size: 0.76em; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+    .sun-end-val { font-size: 1em; font-weight: 700; }
+    .sun-arc-center { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+
+    .range-switcher { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .range-btn { padding: 9px 8px; font-size: 0.93em; font-weight: 700; }
+
+    .day-pills-bar { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+    .day-pills-bar::-webkit-scrollbar { display: none; }
+    .day-pill { padding: 7px 11px; font-size: 0.86em; white-space: nowrap; flex-shrink: 0; }
+
+    .chart-wrap { padding: 12px 10px 8px; overflow-x: auto; }
+    .chart-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      padding: 0 4px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hourly-list, .daily-list { display: flex; flex-direction: column; gap: 8px; }
+    .hour-row, .day-row {
+      padding: 10px 12px;
+      border-radius: calc(var(--radius) * 0.9);
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .hour-row.is-now { border-color: var(--accent); }
+
+    .hour-main { display: grid; grid-template-columns: 50px 34px 1fr auto auto; align-items: center; gap: 8px; }
+    .hour-time { font-size: 1em; font-weight: 700; }
+    .hour-icon { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+    .hour-desc-col { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .hour-cond { font-size: 0.9em; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hour-sub-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.79em; color: var(--text-muted); }
+    .precip-tag { color: #60a5fa; font-weight: 700; }
+    .fog-tag { color: #fbbf24; font-weight: 700; }
+    .hour-wind-col { display: flex; align-items: center; gap: 4px; font-size: 0.86em; color: var(--text-muted); white-space: nowrap; }
+    .hour-temp-col { text-align: right; min-width: 44px; }
+    .hour-temp-val { font-size: 1.15em; font-weight: var(--temp-weight); }
+
+    .hour-details {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      font-size: 0.86em;
+    }
+    .hour-row.expanded .hour-details { display: grid; }
+
+    .detail-kv { display: flex; flex-direction: column; gap: 2px; }
+    .detail-k { font-size: 0.86em; color: var(--text-muted); }
+    .detail-v { font-weight: 700; }
+
+    .day-main { display: grid; grid-template-columns: 88px 34px 46px 1fr; align-items: center; gap: 8px; }
+    .day-name-col { display: flex; flex-direction: column; }
+    .day-name { font-size: 0.96em; font-weight: 700; }
+    .day-date { font-size: 0.79em; color: var(--text-muted); }
+    .day-precip { font-size: 0.86em; font-weight: 700; color: #60a5fa; text-align: center; }
+    .day-temp-bar-wrap { display: flex; align-items: center; gap: 7px; }
+    .day-tmin { width: 32px; text-align: right; font-size: 0.93em; color: var(--text-muted); font-weight: 600; }
+    .day-tmax { width: 34px; text-align: left; font-size: 1em; font-weight: var(--temp-weight); }
+    .temp-track { flex: 1; height: 6px; border-radius: 999px; background: rgba(128, 140, 160, 0.22); position: relative; overflow: hidden; }
+    .temp-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #f59e0b); }
+
+    .day-details {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      flex-direction: column;
+      gap: 10px;
+    }
+    .day-row.expanded .day-details { display: flex; }
+    .day-details-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 0.86em; }
+
+    .wind-arrow { width: 14px; height: 14px; display: inline-block; flex-shrink: 0; color: var(--accent); }
+
+    .moon-controls { display: flex; flex-direction: column; gap: 10px; }
+    .moon-coords-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.86em;
+      color: var(--text-muted);
+    }
+    .custom-coords-box { display: none; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+    .custom-coords-box.open { display: grid; }
+
+    .moon-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .moon-svg-stage {
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, rgba(160, 195, 255, 0.14), transparent 72%);
+      margin: 0 auto;
+    }
+    .moon-hero-info { flex: 1; min-width: 195px; display: flex; flex-direction: column; gap: 6px; }
+    .moon-phase-title { font-size: 1.42em; font-weight: 800; }
+    .moon-illum-big { font-size: 1em; font-weight: 700; color: var(--accent); }
+    .moon-meta-grid, .moon-next-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .moon-calendar-list { display: flex; flex-direction: column; gap: 7px; max-height: 410px; overflow-y: auto; padding-right: 2px; }
+    .moon-cal-row {
+      display: grid;
+      grid-template-columns: 74px 32px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: calc(var(--radius) * 0.85);
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+    }
+    .moon-cal-row.active { border-color: var(--accent); }
+    .moon-cal-times { text-align: right; font-size: 0.82em; line-height: 1.35; color: var(--text-muted); }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 95;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      width: min(100%, 540px);
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .modal-head h3 { margin: 0; font-size: 1.15em; font-weight: 800; }
+
+    .city-results { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; max-height: 55vh; }
+    .city-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: calc(var(--radius) * 0.85);
+      background: var(--surface-alt);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      text-align: left;
+    }
+    .city-option:hover { border-color: var(--accent); }
+    .city-opt-title { font-weight: 700; font-size: 1em; }
+    .city-opt-region { font-size: 0.82em; color: var(--text-muted); }
+    .city-tab-toggle-btn {
+      padding: 4px 9px;
+      font-size: 0.8em;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .city-tab-toggle-btn.in-tabs {
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .settings-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .settings-tab-btn { padding: 7px 6px; font-size: 0.84em; }
+    .settings-body { overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; max-height: 58vh; }
+    .set-group { padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+    .set-group-title { font-size: 0.8em; font-weight: 800; text-transform: uppercase; color: var(--accent); letter-spacing: 0.5px; }
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .set-label { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 150px; }
+    .set-label strong { font-size: 0.92em; font-weight: 600; }
+    .set-label span { font-size: 0.78em; color: var(--text-muted); }
+    .set-ctrl { display: flex; align-items: center; gap: 8px; }
+    .set-range-val { min-width: 48px; text-align: right; font-weight: 700; font-size: 0.86em; color: var(--accent); }
+
+    input[type="range"].w-range { width: 120px; accent-color: var(--accent); cursor: pointer; }
+    input[type="color"].w-color {
+      width: 36px; height: 30px; padding: 2px; border-radius: 8px;
+      border: 1px solid var(--border-subtle); background: var(--input-bg); cursor: pointer;
+    }
+
+    .switch-chk {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 42px;
+      height: 24px;
+      background: var(--input-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch-chk::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .switch-chk:checked { background: var(--accent); border-color: transparent; }
+    .switch-chk:checked::after { transform: translateX(18px); background: #fff; }
+
+    .loading-banner, .error-banner {
+      padding: 12px;
+      border-radius: calc(var(--radius) * 0.85);
+      font-size: 0.93em;
+      text-align: center;
+    }
+    .error-banner { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+    .w-svg-icon { transform: scale(var(--icon-scale)); transform-origin: center; }
+
+    @media (max-width: 520px) {
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .hour-main { grid-template-columns: 46px 30px 1fr auto auto; gap: 6px; }
+      .day-main { grid-template-columns: 74px 30px 40px 1fr; gap: 6px; }
+      .hour-details, .day-details-grid { grid-template-columns: repeat(2, 1fr); }
+      .widget-body { padding: 12px 10px 10px; gap: 6px; }
+      .widget-header { padding: 6px 10px; }
+      .settings-tabs { grid-template-columns: repeat(2, 1fr); }
+    }
+    /* Водяной знак БЛiК в нижнем левом углу */
+    .watermark-blik {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(12px, env(safe-area-inset-bottom));
+      z-index: 50;
+      font-family: var(--font-family);
+      font-size: clamp(13px, 2.4vw, 18px);
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      color: var(--text-muted);
+      opacity: 0.45;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <nav class="neu-card main-nav-row" id="main-tabs-nav" aria-label="Разделы">
+      <div class="main-tabs">
+        <button type="button" class="main-tab-btn active" data-main-tab="weather">🌤 Погода (UA)</button>
+        <button type="button" class="main-tab-btn" data-main-tab="moon">🌙 Фазы Луны</button>
+      </div>
+      <button type="button" class="w-btn nav-gear-btn" id="btn-open-settings" title="Гибкие настройки внешнего вида">⚙</button>
+    </nav>
+
+    <button type="button" class="w-btn primary floating-settings-btn" id="btn-floating-settings" title="Настройки">⚙</button>
+
+    <section class="tab-view active" id="view-weather">
+      <div class="neu-card" id="card-city-top">
+        <div class="collapse-head" id="city-top-head">
+          <div class="section-title"><span>📍 Города и управление</span></div>
+          <button type="button" class="collapse-btn" data-collapse="cityPanel" title="Свернуть/развернуть">▾</button>
+        </div>
+        <div class="collapse-body">
+          <div class="top-bar" id="city-bar-row">
+            <button type="button" class="w-btn city-trigger" id="btn-open-city-modal">
+              <span class="city-trigger-main">
+                <span>🇺🇦</span>
+                <span class="city-trigger-text">
+                  <span class="city-trigger-name" id="cur-city-name">Киев</span>
+                  <span class="city-trigger-sub" id="cur-city-sub">г. Киев • 50.45°N, 30.52°E</span>
+                </span>
+              </span>
+              <span style="font-size:0.85em; opacity:0.75;">▼ Города</span>
+            </button>
+
+            <div class="top-actions">
+              <button type="button" class="w-btn icon-btn" id="btn-toggle-view-style" title="Переключить вид (Виджет / Подробно)">◫ Виджет</button>
+              <button type="button" class="w-btn icon-btn" id="btn-toggle-units" title="Единицы">м/с • гПа</button>
+              <button type="button" class="w-btn icon-btn refresh-icon-btn" id="btn-refresh-weather" title="Обновить прогноз" aria-label="Обновить">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="refreshGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#38bdf8"/>
+                      <stop offset="100%" stop-color="#6366f1"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4" stroke="url(#refreshGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4" stroke="url(#refreshGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="12" cy="12" r="2.1" fill="url(#refreshGrad)" opacity="0.85"/>
+                </svg>
+              </button>
+              <a class="w-btn icon-btn" id="btn-google-link" href="https://www.google.com/search?q=погода+Киев+Украина" target="_blank" rel="noopener noreferrer" title="Открыть в Google Погоде" style="text-decoration:none;">Google ↗</a>
+              <button type="button" class="w-btn icon-btn" id="btn-open-settings-top" title="Настройки">⚙</button>
+            </div>
+          </div>
+
+          <div class="city-tabs-bar" id="city-tabs-bar" aria-label="Вкладки выбранных городов"></div>
+        </div>
+      </div>
+
+      <div id="weather-status-box"></div>
+
+      <div id="card-weather-main-wrap" style="display:none; flex-direction:column; gap:6px;">
+        <div class="widget-card bg-stars" id="widget-weather-card" style="display:none;">
+          <div class="widget-bg-layer"></div>
+          <div class="widget-fx-layer" id="widget-fx-layer"></div>
+
+          <div class="widget-header" id="widget-header-row">
+            <div class="widget-head-left">
+              <button type="button" class="widget-bg-toggle" id="btn-widget-bg" title="Переключить тему виджета">✨ Фон</button>
+              <button type="button" class="widget-bg-toggle" id="btn-pin-widget" title="Добавить виджет на рабочий стол" style="display:none;">📌 На экран</button>
+              <button type="button" class="widget-bg-toggle collapse-btn" data-collapse="weatherMain" title="Свернуть/развернуть карточку" style="color:inherit;">▾</button>
+            </div>
+            <div class="widget-city-name" id="widget-city-title" title="Нажмите для выбора городов">Киев</div>
+            <div class="widget-head-minmax" id="widget-head-minmax">--/--°C</div>
+          </div>
+
+          <div class="collapse-body">
+            <div class="widget-body">
+              <div class="widget-col-left">
+                <div class="widget-date" id="widget-date-str">---</div>
+                <div class="widget-clock" id="widget-clock-time">--:--</div>
+                <div class="widget-humidity" id="widget-humidity-str">Влажность: --%</div>
+              </div>
+
+              <div class="widget-col-center">
+                <div id="widget-center-icon"></div>
+                <div class="widget-cur-temp" id="widget-cur-temp">--°C</div>
+              </div>
+
+              <div class="widget-col-right" id="widget-details-right">
+                <div class="widget-cond" id="widget-cond-str">--</div>
+                <div class="widget-feels-str" id="widget-feels-str">Ощущается: --°C</div>
+                <div id="widget-pressure-str">Давление: --</div>
+                <div id="widget-wind-str">Ветер: --</div>
+              </div>
+            </div>
+
+            <div class="widget-divider" id="widget-divider-1"></div>
+            <div class="widget-5days" id="widget-5days-strip"></div>
+            <div class="widget-extra-strip" id="widget-extra-strip"></div>
+          </div>
+        </div>
+
+        <div class="neu-card hero-weather" id="hero-weather-card" style="display:none;">
+          <div class="collapse-head" style="margin-bottom:0;">
+            <div class="section-title"><span>🌤 Текущая погода</span></div>
+            <button type="button" class="collapse-btn" data-collapse="weatherMain" title="Свернуть/развернуть">▾</button>
+          </div>
+          <div class="collapse-body" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="hero-top">
+              <div class="hero-temp-block">
+                <div class="hero-icon-wrap" id="hero-icon"></div>
+                <div>
+                  <div class="hero-temp" id="hero-temp">--°</div>
+                  <div class="hero-feels" id="hero-minmax">Макс --° / Мин --°</div>
+                </div>
+              </div>
+              <div class="hero-cond-col">
+                <div class="hero-cond-text" id="hero-cond">--</div>
+                <div class="hero-feels" id="hero-feels">Ощущается как --°</div>
+                <div class="hero-updated" id="hero-updated">Обновлено: --:--</div>
+              </div>
+            </div>
+
+            <div class="badges-row" id="hero-badges"></div>
+            <div class="metrics-grid" id="hero-metrics"></div>
+            <div class="neu-inset-box sun-arc-box" id="hero-sun-arc"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="neu-card" id="forecast-shell" style="display:none; flex-direction:column; gap:10px;">
+        <div class="collapse-head" style="margin-bottom:0;">
+          <div class="section-title"><span>📅 Прогноз погоды</span></div>
+          <button type="button" class="collapse-btn" data-collapse="forecast" title="Свернуть/развернуть">▾</button>
+        </div>
+
+        <div class="collapse-body" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="range-switcher" id="range-switcher-row">
+            <button type="button" class="w-btn range-btn active" data-range="hourly">Почасовая</button>
+            <button type="button" class="w-btn range-btn" data-range="5days">5 дней</button>
+            <button type="button" class="w-btn range-btn" data-range="10days">10 дней</button>
+          </div>
+
+          <div id="panel-hourly" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="day-pills-bar" id="hourly-day-pills"></div>
+
+            <div class="neu-inset-box chart-wrap" id="hourly-chart-box">
+              <div class="collapse-head" style="margin-bottom:4px; padding:0 4px;">
+                <div class="chart-caption" style="margin-bottom:0; flex:1;">
+                  <span>График: температура и осадки (%)</span>
+                  <span id="chart-day-summary"></span>
+                </div>
+                <button type="button" class="collapse-btn" data-collapse="hourlyChart" title="Свернуть/развернуть график">▾</button>
+              </div>
+              <div class="collapse-body" id="hourly-chart-svg"></div>
+            </div>
+
+            <div id="hourly-list-wrap" style="display:flex; flex-direction:column; gap:8px;">
+              <div class="section-title">
+                <span id="hourly-list-heading">ПОЧАСОВАЯ СВОДКА</span>
+                <span id="hourly-count-lbl"></span>
+              </div>
+              <div class="hourly-list" id="hourly-list"></div>
+            </div>
+          </div>
+
+          <div id="panel-daily" style="display:none; flex-direction:column; gap:10px;">
+            <div class="section-title">
+              <span id="daily-section-title">ПРОГНОЗ НА 5 ДНЕЙ</span>
+              <span>Нажмите на день для деталей</span>
+            </div>
+            <div class="daily-list" id="daily-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="tab-view" id="view-moon">
+      <div class="neu-card moon-controls" id="card-moon-controls">
+        <div class="collapse-head" style="margin-bottom:0;">
+          <div class="section-title">
+            <span>ОБЛАСТЬ УКРАИНЫ И КООРДИНАТЫ</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="w-btn" id="btn-moon-sync-city" style="padding:4px 9px; font-size:0.8em;">📍 Как в погоде</button>
+            <button type="button" class="collapse-btn" data-collapse="moonControls" title="Свернуть/развернуть">▾</button>
+          </div>
+        </div>
+
+        <div class="collapse-body" style="display:flex; flex-direction:column; gap:10px; margin-top:6px;">
+          <select id="moon-oblast-select" class="w-select" aria-label="Выберите область Украины"></select>
+
+          <div class="moon-coords-row">
+            <span id="moon-coords-display">📍 Киев • 50.4501° N, 30.5234° E</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="status-pill" id="moon-mode-badge" style="padding:2px 8px; font-size:0.85em;">Область</span>
+              <button type="button" class="w-btn" id="btn-toggle-custom-coords" style="padding:4px 9px; font-size:0.85em;">✎ Вручную</button>
+            </div>
+          </div>
+
+          <div class="custom-coords-box" id="custom-coords-box">
+            <input type="number" step="0.0001" id="inp-moon-lat" class="w-input" placeholder="Широта (44..52.5)" />
+            <input type="number" step="0.0001" id="inp-moon-lon" class="w-input" placeholder="Долгота (22..40.5)" />
+            <button type="button" class="w-btn primary" id="btn-apply-moon-coords">OK</button>
+          </div>
+
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="w-btn" id="btn-moon-prev-day">◀</button>
+            <input type="date" id="inp-moon-date" class="w-input" style="flex:1; min-width:140px;" />
+            <button type="button" class="w-btn" id="btn-moon-today">Сегодня</button>
+            <button type="button" class="w-btn" id="btn-moon-next-day">▶</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="neu-card" id="card-moon-hero">
+        <div class="collapse-head">
+          <div class="section-title"><span>🌙 Текущая фаза</span></div>
+          <button type="button" class="collapse-btn" data-collapse="moonHero" title="Свернуть/развернуть">▾</button>
+        </div>
+        <div class="collapse-body">
+          <div class="moon-hero">
+            <div class="moon-svg-stage" id="moon-hero-svg"></div>
+            <div class="moon-hero-info">
+              <div class="moon-phase-title" id="moon-phase-name">--</div>
+              <div class="moon-illum-big" id="moon-illum-text">Освещённость: --%</div>
+              <div style="font-size:0.9em; color:var(--text-muted);" id="moon-age-text">Возраст Луны: -- сут.</div>
+              <div style="font-size:0.9em; color:var(--text-muted);" id="moon-dist-text">Расстояние: -- км</div>
+              <div style="font-size:0.86em; color:var(--text-muted);" id="moon-date-label">--</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="neu-card" id="card-moon-rise-set">
+        <div class="collapse-head">
+          <div class="section-title"><span>ВОСХОД И ЗАКАТ (ПО КООРДИНАТАМ)</span></div>
+          <button type="button" class="collapse-btn" data-collapse="moonRiseSet" title="Свернуть/развернуть">▾</button>
+        </div>
+        <div class="collapse-body">
+          <div class="moon-meta-grid" id="moon-rise-set-grid"></div>
+        </div>
+      </div>
+
+      <div class="neu-card" id="card-moon-next-phases">
+        <div class="collapse-head">
+          <div class="section-title"><span>БЛИЖАЙШИЕ КЛЮЧЕВЫЕ ФАЗЫ</span></div>
+          <button type="button" class="collapse-btn" data-collapse="moonNextPhases" title="Свернуть/развернуть">▾</button>
+        </div>
+        <div class="collapse-body">
+          <div class="moon-next-grid" id="moon-next-phases-grid"></div>
+        </div>
+      </div>
+
+      <div class="neu-card" id="card-moon-calendar">
+        <div class="collapse-head">
+          <div class="section-title">
+            <span id="moon-cal-title">ЛУННЫЙ КАЛЕНДАРЬ (30 ДНЕЙ)</span>
+            <span>Восход / Закат</span>
+          </div>
+          <button type="button" class="collapse-btn" data-collapse="moonCalendar" title="Свернуть/развернуть">▾</button>
+        </div>
+        <div class="collapse-body">
+          <div class="moon-calendar-list" id="moon-calendar-list"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-overlay" id="city-modal">
+    <div class="neu-card modal-box" role="dialog" aria-modal="true" aria-label="Выбор городов Украины">
+      <div class="modal-head">
+        <h3>🇺🇦 Города Украины (вкладки)</h3>
+        <button type="button" class="w-btn primary" id="btn-close-city-modal" style="padding:6px 12px;">Готово</button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="inp-city-search" class="w-input" placeholder="Поиск города или села (например: Щербаки, Львов)..." />
+        <button type="button" class="w-btn primary" id="btn-city-search-go">Найти</button>
+      </div>
+      <div id="city-search-hint" style="font-size:0.84em; color:var(--text-muted);">
+        Нажмите «+ Вкладки» чтобы выбрать несколько городов во вкладки, или нажмите на город для перехода.
+      </div>
+      <div class="city-results" id="city-results-list"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settings-modal">
+    <div class="neu-card modal-box" role="dialog" aria-modal="true" aria-label="Настройки внешнего вида">
+      <div class="modal-head">
+        <h3>⚙ Гибкие настройки</h3>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="w-btn" id="btn-settings-reset" style="padding:6px 10px; font-size:0.84em;">↺ Сброс</button>
+          <button type="button" class="w-btn" id="btn-close-settings-modal" style="padding:6px 10px;">✕</button>
+        </div>
+      </div>
+      <div class="settings-tabs" id="settings-tabs">
+        <button type="button" class="w-btn settings-tab-btn active" data-stab="appearance">🎨 Вид и темы</button>
+        <button type="button" class="w-btn settings-tab-btn" data-stab="typography">🔤 Иконки и текст</button>
+        <button type="button" class="w-btn settings-tab-btn" data-stab="blocks">🧩 Блоки</button>
+        <button type="button" class="w-btn settings-tab-btn" data-stab="data">⚡ Формат / JSON</button>
+      </div>
+      <div class="settings-body" id="settings-body-content"></div>
+    </div>
+  </div>
+
+<!-- Водяной знак -->
+  <div class="watermark-blik" aria-hidden="true">БЛiК</div>
+
+  <script>
+    (() => {
+      'use strict';
+      if (window._NativeState && !window.BlockState) {
+        window.BlockState = {
+          get: function(key, def) {
+            try {
+              var raw = window._NativeState.getState(String(key));
+              if (!raw) return def;
+              return JSON.parse(raw);
+            } catch (e) { return def; }
+          },
+          set: function(key, val) {
+            try {
+              window._NativeState.setState(String(key), JSON.stringify(val));
+            } catch (e) {}
+          }
+        };
+      }
+
+      const UA_OBLASTS = [
+        { id: 'kyiv_city', name: 'г. Киев', city: 'Киев', lat: 50.4501, lon: 30.5234 },
+        { id: 'vinnytsia', name: 'Винницкая область', city: 'Винница', lat: 49.2331, lon: 28.4682 },
+        { id: 'volyn', name: 'Волынская область', city: 'Луцк', lat: 50.7472, lon: 25.3254 },
+        { id: 'dnipro', name: 'Днепропетровская область', city: 'Днепр', lat: 48.4647, lon: 35.0462 },
+        { id: 'donetsk', name: 'Донецкая область', city: 'Донецк', lat: 48.0159, lon: 37.8029 },
+        { id: 'zhytomyr', name: 'Житомирская область', city: 'Житомир', lat: 50.2547, lon: 28.6587 },
+        { id: 'zakarpattia', name: 'Закарпатская область', city: 'Ужгород', lat: 48.6208, lon: 22.2879 },
+        { id: 'zaporizhzhia', name: 'Запорожская область', city: 'Запорожье', lat: 47.8388, lon: 35.1396 },
+        { id: 'ivano_frankivsk', name: 'Ивано-Франковская область', city: 'Ивано-Франковск', lat: 48.9226, lon: 24.7111 },
+        { id: 'kyiv_obl', name: 'Киевская область', city: 'Белая Церковь', lat: 49.7989, lon: 30.1153 },
+        { id: 'kirovohrad', name: 'Кировоградская область', city: 'Кропивницкий', lat: 48.5079, lon: 32.2623 },
+        { id: 'luhansk', name: 'Луганская область', city: 'Луганск', lat: 48.5740, lon: 39.3078 },
+        { id: 'lviv', name: 'Львовская область', city: 'Львов', lat: 49.8397, lon: 24.0297 },
+        { id: 'mykolaiv', name: 'Николаевская область', city: 'Николаев', lat: 46.9750, lon: 31.9946 },
+        { id: 'odesa', name: 'Одесская область', city: 'Одесса', lat: 46.4825, lon: 30.7233 },
+        { id: 'poltava', name: 'Полтавская область', city: 'Полтава', lat: 49.5883, lon: 34.5514 },
+        { id: 'rivne', name: 'Ровненская область', city: 'Ровно', lat: 50.6199, lon: 26.2516 },
+        { id: 'sumy', name: 'Сумская область', city: 'Сумы', lat: 50.9077, lon: 34.7981 },
+        { id: 'ternopil', name: 'Тернопольская область', city: 'Тернополь', lat: 49.5535, lon: 25.5948 },
+        { id: 'kharkiv', name: 'Харьковская область', city: 'Харьков', lat: 49.9935, lon: 36.2304 },
+        { id: 'kherson', name: 'Херсонская область', city: 'Херсон', lat: 46.6354, lon: 32.6169 },
+        { id: 'khmelnytskyi', name: 'Хмельницкая область', city: 'Хмельницкий', lat: 49.4230, lon: 26.9871 },
+        { id: 'cherkasy', name: 'Черкасская область', city: 'Черкассы', lat: 49.4444, lon: 32.0598 },
+        { id: 'chernivtsi', name: 'Черновицкая область', city: 'Черновцы', lat: 48.2921, lon: 25.9358 },
+        { id: 'chernihiv', name: 'Черниговская область', city: 'Чернигов', lat: 51.4982, lon: 31.2893 },
+        { id: 'crimea', name: 'АР Крым', city: 'Симферополь', lat: 44.9521, lon: 34.1024 },
+        { id: 'sevastopol', name: 'г. Севастополь', city: 'Севастополь', lat: 44.6167, lon: 33.5254 }
+      ];
+      const PRESET_CITIES = [
+        { id: 'ua_kyiv', name: 'Киев', region: 'г. Киев', lat: 50.4501, lon: 30.5234 },
+        { id: 'ua_kharkiv', name: 'Харьков', region: 'Харьковская область', lat: 49.9935, lon: 36.2304 },
+        { id: 'ua_odesa', name: 'Одесса', region: 'Одесская область', lat: 46.4825, lon: 30.7233 },
+        { id: 'ua_dnipro', name: 'Днепр', region: 'Днепропетровская область', lat: 48.4647, lon: 35.0462 },
+        { id: 'ua_lviv', name: 'Львов', region: 'Львовская область', lat: 49.8397, lon: 24.0297 },
+        { id: 'ua_zaporizhzhia', name: 'Запорожье', region: 'Запорожская область', lat: 47.8388, lon: 35.1396 },
+        { id: 'ua_kryvyi_rih', name: 'Кривой Рог', region: 'Днепропетровская область', lat: 47.9105, lon: 33.3918 },
+        { id: 'ua_mykolaiv', name: 'Николаев', region: 'Николаевская область', lat: 46.9750, lon: 31.9946 },
+        { id: 'ua_vinnytsia', name: 'Винница', region: 'Винницкая область', lat: 49.2331, lon: 28.4682 },
+        { id: 'ua_poltava', name: 'Полтава', region: 'Полтавская область', lat: 49.5883, lon: 34.5514 },
+        { id: 'ua_chernihiv', name: 'Чернигов', region: 'Черниговская область', lat: 51.4982, lon: 31.2893 },
+        { id: 'ua_cherkasy', name: 'Черкассы', region: 'Черкасская область', lat: 49.4444, lon: 32.0598 },
+        { id: 'ua_zhytomyr', name: 'Житомир', region: 'Житомирская область', lat: 50.2547, lon: 28.6587 },
+        { id: 'ua_sumy', name: 'Сумы', region: 'Сумская область', lat: 50.9077, lon: 34.7981 },
+        { id: 'ua_khmelnytskyi', name: 'Хмельницкий', region: 'Хмельницкая область', lat: 49.4230, lon: 26.9871 },
+        { id: 'ua_chernivtsi', name: 'Черновцы', region: 'Черновицкая область', lat: 48.2921, lon: 25.9358 },
+        { id: 'ua_rivne', name: 'Ровно', region: 'Ровненская область', lat: 50.6199, lon: 26.2516 },
+        { id: 'ua_ivano_frankivsk', name: 'Ивано-Франковск', region: 'Ивано-Франковская область', lat: 48.9226, lon: 24.7111 },
+        { id: 'ua_ternopil', name: 'Тернополь', region: 'Тернопольская область', lat: 49.5535, lon: 25.5948 },
+        { id: 'ua_lutsk', name: 'Луцк', region: 'Волынская область', lat: 50.7472, lon: 25.3254 },
+        { id: 'ua_uzhhorod', name: 'Ужгород', region: 'Закарпатская область', lat: 48.6208, lon: 22.2879 },
+        { id: 'ua_kropyvnytskyi', name: 'Кропивницкий', region: 'Кировоградская область', lat: 48.5079, lon: 32.2623 },
+        { id: 'ua_kherson', name: 'Херсон', region: 'Херсонская область', lat: 46.6354, lon: 32.6169 },
+        { id: 'ua_kramatorsk', name: 'Краматорск', region: 'Донецкая область', lat: 48.7390, lon: 37.5844 },
+        { id: 'ua_donetsk', name: 'Донецк', region: 'Донецкая область', lat: 48.0159, lon: 37.8029 },
+        { id: 'ua_mariupol', name: 'Мариуполь', region: 'Донецкая область', lat: 47.0971, lon: 37.5434 },
+        { id: 'ua_luhansk', name: 'Луганск', region: 'Луганская область', lat: 48.5740, lon: 39.3078 },
+        { id: 'ua_kremenchuk', name: 'Кременчуг', region: 'Полтавская область', lat: 49.0680, lon: 33.4204 },
+        { id: 'ua_bila_tserkva', name: 'Белая Церковь', region: 'Киевская область', lat: 49.7989, lon: 30.1153 },
+        { id: 'ua_simferopol', name: 'Симферополь', region: 'АР Крым', lat: 44.9521, lon: 34.1024 },
+        { id: 'ua_sevastopol', name: 'Севастополь', region: 'г. Севастополь', lat: 44.6167, lon: 33.5254 }
+      ];
+
+      const THEME_PRESETS = {
+        system: { label: 'Стандартная (тёмный неон)' },
+        dark_neon: { label: 'Тёмная глубокая', bg: '#12151c', surface: '#1a1f29', surfaceAlt: '#222834', inputBg: '#13171f', text: '#eef2f7', muted: '#8a96a8', accent: '#38bdf8' },
+        stars_night: { label: 'Ночное небо', bg: '#0c1220', surface: '#131c31', surfaceAlt: '#1a2642', inputBg: '#0e1627', text: '#f1f5f9', muted: '#94a3b8', accent: '#818cf8' },
+        light_soft: { label: 'Светлая мягкая', bg: '#e6ebf2', surface: '#eef2f7', surfaceAlt: '#dfe6ef', inputBg: '#e2e8f0', text: '#1e293b', muted: '#526075', accent: '#0284c7', lightMode: true },
+        amoled: { label: 'AMOLED чёрная', bg: '#000000', surface: '#0b0d12', surfaceAlt: '#141720', inputBg: '#06080c', text: '#f8fafc', muted: '#7c8698', accent: '#22d3ee' },
+        ocean: { label: 'Океан', bg: '#0b1d26', surface: '#112936', surfaceAlt: '#173647', inputBg: '#0d222d', text: '#ecfeff', muted: '#8bb3c4', accent: '#14b8a6' }
+      };
+
+      const WIDGET_THEMES = {
+        stars: '✨ Звёздное небо',
+        weather: '🌤 По текущей погоде',
+        aurora: '🌌 Северное сияние',
+        sunset: '🌅 Тёплый закат',
+        ocean: '🌊 Глубокий океан',
+        cyber: '⚡ Кибернеон',
+        emerald: '🌿 Изумрудная ночь',
+        graphite: '🪨 Графит',
+        frost: '❄ Морозное стекло',
+        theme: '🎨 Градиент темы',
+        solid: '⬛ Однотонный'
+      };
+
+      const DEFAULT_SETTINGS = {
+        themePreset: 'system',
+        customColorsEnabled: false,
+        bgColor: '#181c23',
+        surfaceColor: '#202630',
+        surfaceAltColor: '#262d39',
+        textColor: '#eef2f7',
+        mutedColor: '#8d99ab',
+        accentColor: '#007aff',
+        cardStyle: 'neu',
+        shadowStrength: 100,
+        borderRadius: 12,
+        blockGap: 12,
+        cardPadding: 14,
+        maxWidth: 740,
+        widgetBg: 'stars',
+        widgetOpacity: 100,
+        widgetBlur: 14,
+        widgetIconSize: 78,
+        widgetMiniIconSize: 44,
+        fontFamily: 'system',
+        uiScale: 100,
+        baseFontSize: 14,
+        tempFontSize: 46,
+        clockFontSize: 46,
+        headingFontSize: 12,
+        iconScale: 100,
+        boldTemps: true,
+        compactMode: false,
+        tempUnit: 'C',
+        windUnit: 'ms',
+        pressureUnit: 'hpa',
+        timeFormat: '24h',
+        showSeconds: false,
+        hourlyCount: 24,
+        hourlyAutoExpand: false,
+        moonCalendarDays: 30,
+        moonAutoSyncCity: false,
+        vis: {
+          mainTabs: true,
+          cityPanel: true,
+          cityTopHead: false,
+          favBar: true,
+          googleBtn: true,
+          unitsBtn: true,
+          viewStyleBtn: true,
+          weatherMainCard: true,
+          widgetHeader: true,
+          widgetClock: true,
+          widgetDate: true,
+          widgetHumidity: true,
+          widgetDetailsRight: true,
+          widget5Days: true,
+          widgetExtraStrip: true,
+          widgetAtmosphere: true,
+          heroBadges: true,
+          heroMetrics: true,
+          heroSunArc: true,
+          forecastBlock: true,
+          rangeSwitcher: true,
+          hourlyDayPills: true,
+          hourlyChart: true,
+          hourlyList: true,
+          moonControls: true,
+          moonHero: true,
+          moonRiseSet: true,
+          moonNextPhases: true,
+          moonCalendar: true
+        },
+        metricsVis: {
+          wind: true, humidity: true, pressure: true, fog: true,
+          clouds: true, uv: true, daylight: true, aqi: true
+        },
+        collapsed: {
+          cityPanel: false,
+          weatherMain: false,
+          forecast: false,
+          hourlyChart: false,
+          moonControls: false,
+          moonHero: false,
+          moonRiseSet: false,
+          moonNextPhases: false,
+          moonCalendar: false
+        }
+      };
+
+      function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+      function mergeDeep(target, src) {
+        const out = deepClone(target);
+        if (!src || typeof src !== 'object') return out;
+        Object.keys(src).forEach((k) => {
+          if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && out[k] && typeof out[k] === 'object') {
+            out[k] = mergeDeep(out[k], src[k]);
+          } else if (src[k] !== undefined) {
+            out[k] = src[k];
+          }
+        });
+        return out;
+      }
+
+      function loadSaved(key, fallback) {
+        try {
+          if (window.BlockState && typeof window.BlockState.get === 'function') {
+            const v = window.BlockState.get(key, undefined);
+            if (v !== undefined && v !== null) return v;
+          }
+        } catch (e) {}
+        try {
+          const raw = localStorage.getItem('ua_weather_moon_' + key);
+          if (raw !== null) return JSON.parse(raw);
+        } catch (e) {}
+        return fallback;
+      }
+
+      function saveSaved(key, val) {
+        try {
+          if (window.BlockState && typeof window.BlockState.set === 'function') {
+            window.BlockState.set(key, val);
+          }
+        } catch (e) {}
+        try {
+          localStorage.setItem('ua_weather_moon_' + key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      let settings = mergeDeep(DEFAULT_SETTINGS, loadSaved('settings_v2', {}));
+      const savedOblastId = loadSaved('moonOblastId', 'kyiv_city');
+      const validOblastId = UA_OBLASTS.some((o) => o.id === savedOblastId) ? savedOblastId : 'kyiv_city';
+      const defaultCities = [PRESET_CITIES[0], PRESET_CITIES[1], PRESET_CITIES[2], PRESET_CITIES[4]];
+      const loadedSelected = loadSaved('selectedCities', null) || loadSaved('favorites', defaultCities);
+
+      let state = {
+        activeMainTab: loadSaved('activeMainTab', 'weather'),
+        city: loadSaved('city', PRESET_CITIES[0]),
+        selectedCities: Array.isArray(loadedSelected) && loadedSelected.length ? loadedSelected : defaultCities,
+        viewStyle: loadSaved('viewStyle', 'widget'),
+        range: loadSaved('range', 'hourly'),
+        selectedDayIndex: 0,
+        moonCoordMode: loadSaved('moonCoordMode', 'oblast'),
+        moonOblastId: validOblastId,
+        moonCustomCoords: loadSaved('moonCustomCoords', { lat: 50.4501, lon: 30.5234 }),
+        moonDateStr: '',
+        activeSettingsTab: 'appearance'
+      };
+
+      const weatherCache = new Map();
+      let weatherData = null;
+      let airQualityData = null;
+      let svgUid = 0;
+      const $ = (id) => document.getElementById(id);
+
+      function cityKey(c) {
+        return `${c.name}_${Number(c.lat).toFixed(2)}_${Number(c.lon).toFixed(2)}`;
+      }
+
+      function getKyivDateStr(date = new Date()) {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit'
+        }).format(date);
+      }
+
+      function getKyivParts(date = new Date()) {
+        const parts = new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+        }).formatToParts(date);
+        const m = {};
+        parts.forEach((p) => { m[p.type] = p.value; });
+        return {
+          year: +m.year, month: +m.month, day: +m.day,
+          hour: +m.hour, minute: +m.minute, second: +m.second
+        };
+      }
+
+      function getKyivCurrentHourIso() {
+        const p = getKyivParts(new Date());
+        return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}T${String(p.hour).padStart(2, '0')}`;
+      }
+
+      function getKyivMidnightMs(dateStr) {
+        const [y, mo, d] = dateStr.split('-').map(Number);
+        const targetUtc = Date.UTC(y, mo - 1, d, 0, 0, 0);
+        let guess = targetUtc - 2 * 3600000;
+        for (let i = 0; i < 3; i++) {
+          const p = getKyivParts(new Date(guess));
+          const gotUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+          guess += (targetUtc - gotUtc);
+        }
+        return guess;
+      }
+
+      function formatKyivTime(dateOrMs, allowSec = false) {
+        if (dateOrMs === null || dateOrMs === undefined || isNaN(dateOrMs)) return '--:--';
+        const opts = {
+          timeZone: 'Europe/Kyiv',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: settings.timeFormat === '12h'
+        };
+        if (allowSec && settings.showSeconds) opts.second = '2-digit';
+        return new Intl.DateTimeFormat('ru-RU', opts).format(new Date(dateOrMs));
+      }
+
+      function formatKyivDateTime(dateOrMs) {
+        if (!dateOrMs) return '--';
+        return new Intl.DateTimeFormat('ru-RU', {
+          timeZone: 'Europe/Kyiv', day: 'numeric', month: 'short',
+          hour: '2-digit', minute: '2-digit', hour12: settings.timeFormat === '12h'
+        }).format(new Date(dateOrMs));
+      }
+
+      function formatClockIso(isoTimeStr) {
+        if (!isoTimeStr || isoTimeStr.length < 16) return '--:--';
+        if (settings.timeFormat !== '12h') return isoTimeStr.slice(11, 16);
+        const h = parseInt(isoTimeStr.slice(11, 13), 10);
+        const m = isoTimeStr.slice(14, 16);
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        const h12 = h % 12 || 12;
+        return `${h12}:${m} ${ampm}`;
+      }
+
+      function formatWidgetDate(date = new Date()) {
+        const p = getKyivParts(date);
+        const utcMid = new Date(Date.UTC(p.year, p.month - 1, p.day, 12, 0, 0));
+        const months = ['янв.', 'фев.', 'мар.', 'апр.', 'май', 'июн.', 'июл.', 'авг.', 'сен.', 'окт.', 'ноя.', 'дек.'];
+        const wds = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+        return `${months[p.month - 1]} ${String(p.day).padStart(2, '0')}, ${p.year} - ${wds[utcMid.getUTCDay()]}`;
+      }
+
+      function getWeekdayShortUpper(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+        return ['ВС', 'ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ'][dt.getUTCDay()];
+      }
+
+      function addDaysToDateStr(dateStr, deltaDays) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + deltaDays, 12, 0, 0));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function formatHumanDay(dateStr, idx) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+        const wd = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'short' }).format(dt);
+        const dm = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(dt);
+        const wdCap = wd.charAt(0).toUpperCase() + wd.slice(1);
+        if (idx === 0) return { title: 'Сегодня', sub: dm };
+        if (idx === 1) return { title: 'Завтра', sub: dm };
+        return { title: wdCap, sub: dm };
+      }
+
+      state.moonDateStr = getKyivDateStr();
+      const WMO_MAP = {
+        0: { text: 'Ясно', icon: 'clear' },
+        1: { text: 'Малооблачно', icon: 'partly' },
+        2: { text: 'Переменная облачность', icon: 'partly' },
+        3: { text: 'Пасмурно', icon: 'cloudy' },
+        45: { text: 'Туман', icon: 'fog' },
+        48: { text: 'Ледяной туман', icon: 'fog' },
+        51: { text: 'Слабая морось', icon: 'drizzle' },
+        53: { text: 'Умеренная морось', icon: 'drizzle' },
+        55: { text: 'Сильная морось', icon: 'drizzle' },
+        56: { text: 'Ледяная морось', icon: 'sleet' },
+        57: { text: 'Ледяная морось', icon: 'sleet' },
+        61: { text: 'Небольшой дождь', icon: 'rain' },
+        63: { text: 'Умеренный дождь', icon: 'rain' },
+        65: { text: 'Сильный дождь', icon: 'heavy_rain' },
+        66: { text: 'Ледяной дождь', icon: 'sleet' },
+        67: { text: 'Сильный ледяной дождь', icon: 'sleet' },
+        71: { text: 'Небольшой снег', icon: 'snow' },
+        73: { text: 'Умеренный снег', icon: 'snow' },
+        75: { text: 'Сильный снег', icon: 'heavy_snow' },
+        77: { text: 'Снежная крупа', icon: 'snow' },
+        80: { text: 'Ливневый дождь', icon: 'rain' },
+        81: { text: 'Сильный ливень', icon: 'heavy_rain' },
+        82: { text: 'Очень сильный ливень', icon: 'heavy_rain' },
+        85: { text: 'Снежный заряд', icon: 'snow' },
+        86: { text: 'Сильный снегопад', icon: 'heavy_snow' },
+        95: { text: 'Гроза', icon: 'thunder' },
+        96: { text: 'Гроза с градом', icon: 'thunder' },
+        99: { text: 'Гроза с сильным градом', icon: 'thunder' }
+      };
+
+      function getWmoInfo(code) {
+        return WMO_MAP[code] || { text: 'Переменная погода', icon: 'partly' };
+      }
+
+      function renderWeatherSvg(code, isDay = 1, size = 32, fixedSize = false) {
+        const uid = ++svgUid;
+        const type = getWmoInfo(code).icon;
+        const defs = `
+          <defs>
+            <filter id="sh${uid}" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#000" flood-opacity="0.28"/>
+            </filter>
+            <radialGradient id="sg${uid}" cx="38%" cy="35%" r="62%">
+              <stop offset="0%" stop-color="#fffbe6"/>
+              <stop offset="35%" stop-color="#fde047"/>
+              <stop offset="72%" stop-color="#f59e0b"/>
+              <stop offset="100%" stop-color="#ea580c"/>
+            </radialGradient>
+            <radialGradient id="sgl${uid}" cx="50%" cy="50%" r="50%">
+              <stop offset="35%" stop-color="rgba(253,224,71,0.52)"/>
+              <stop offset="75%" stop-color="rgba(245,158,11,0.18)"/>
+              <stop offset="100%" stop-color="rgba(245,158,11,0)"/>
+            </radialGradient>
+            <linearGradient id="mg${uid}" x1="15%" y1="10%" x2="85%" y2="90%">
+              <stop offset="0%" stop-color="#fef9c3"/>
+              <stop offset="55%" stop-color="#fde68a"/>
+              <stop offset="100%" stop-color="#eab308"/>
+            </linearGradient>
+            <linearGradient id="cg${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="52%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#94a3b8"/>
+            </linearGradient>
+            <linearGradient id="cgBack${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </linearGradient>
+            <linearGradient id="dcg${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#cbd5e1"/>
+              <stop offset="48%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#334155"/>
+            </linearGradient>
+            <linearGradient id="rg${uid}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#bae6fd"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+            <linearGradient id="lg${uid}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="55%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#ea580c"/>
+            </linearGradient>
+          </defs>`;
+
+        const sunRays = `
+          <g stroke="#fde047" stroke-width="2.2" stroke-linecap="round" opacity="0.82">
+            <line x1="32" y1="6" x2="32" y2="11"/><line x1="32" y1="53" x2="32" y2="58"/>
+            <line x1="6" y1="32" x2="11" y2="32"/><line x1="53" y1="32" x2="58" y2="32"/>
+            <line x1="13.6" y1="13.6" x2="17.2" y2="17.2"/><line x1="46.8" y1="46.8" x2="50.4" y2="50.4"/>
+            <line x1="50.4" y1="13.6" x2="46.8" y2="17.2"/><line x1="17.2" y1="46.8" x2="13.6" y2="50.4"/>
+          </g>`;
+        const sunFull = `<circle cx="32" cy="32" r="28" fill="url(#sgl${uid})"/>${sunRays}<circle cx="32" cy="32" r="15.5" fill="url(#sg${uid})" filter="url(#sh${uid})"/>`;
+        const moonFull = `
+          <circle cx="32" cy="32" r="26" fill="rgba(253,230,138,0.16)"/>
+          <path d="M39 13a16.5 16.5 0 1 0 14.5 24 13.5 13.5 0 1 1-14.5-24z" fill="url(#mg${uid})" filter="url(#sh${uid})"/>
+          <circle cx="48" cy="18" r="1.4" fill="#fef9c3"/><circle cx="17" cy="22" r="1.1" fill="#e0f2fe"/><circle cx="51" cy="44" r="1.2" fill="#fef9c3"/>`;
+        const fluffyLight = `
+          <g filter="url(#sh${uid})">
+            <path d="M17 47h29a9.5 9.5 0 0 0 1.4-18.9A13.5 13.5 0 0 0 21 24a9.5 9.5 0 0 0-4 23z" fill="url(#cg${uid})"/>
+            <ellipse cx="32" cy="45.5" rx="14" ry="1.8" fill="rgba(255,255,255,0.45)"/>
+          </g>`;
+        const darkStormCloud = `
+          <g filter="url(#sh${uid})">
+            <path d="M23 36h25a7.5 7.5 0 0 0 1-14.9 10.5 10.5 0 0 0-20-1.6A7.5 7.5 0 0 0 23 36z" fill="url(#cgBack${uid})" opacity="0.65"/>
+            <path d="M15 43h32a9.5 9.5 0 0 0 1.3-18.9A13.5 13.5 0 0 0 21 20a9.5 9.5 0 0 0-6 23z" fill="url(#dcg${uid})"/>
+          </g>`;
+        const rainDrop = (x, y) => `<path d="M${x} ${y} C${x - 2.6} ${y + 4.5} ${x - 2.6} ${y + 7.8} ${x} ${y + 8.8} C${x + 2.6} ${y + 7.8} ${x + 2.6} ${y + 4.5} ${x} ${y} Z" fill="url(#rg${uid})"/>`;
+        const flake = (x, y) => `<g transform="translate(${x},${y})" stroke="#e0f2fe" stroke-width="1.35" stroke-linecap="round"><line x1="-3.2" y1="0" x2="3.2" y2="0"/><line x1="-1.6" y1="-2.8" x2="1.6" y2="2.8"/><line x1="1.6" y1="-2.8" x2="-1.6" y2="2.8"/></g>`;
+
+        let inner = '';
+        if (type === 'clear') inner = isDay ? sunFull : moonFull;
+        else if (type === 'partly') {
+          const orb = isDay
+            ? `<circle cx="25" cy="24" r="19" fill="url(#sgl${uid})"/><circle cx="25" cy="24" r="11.5" fill="url(#sg${uid})"/>`
+            : `<path d="M25 11a11 11 0 1 0 10.5 15.5 9 9 0 1 1-10.5-15.5z" fill="url(#mg${uid})"/>`;
+          inner = `${orb}<path d="M19 49h28a8.5 8.5 0 0 0 1.1-16.9 12 12 0 0 0-22.8-2.3A8.5 8.5 0 0 0 19 49z" fill="url(#cg${uid})" filter="url(#sh${uid})"/>`;
+        } else if (type === 'cloudy') {
+          inner = `<path d="M13 38h23a7 7 0 0 0 .9-13.9 9.5 9.5 0 0 0-18.3-1.8A7 7 0 0 0 13 38z" fill="url(#cgBack${uid})" opacity="0.72"/>${fluffyLight}`;
+        } else if (type === 'fog') {
+          inner = `<path d="M18 33h28a8 8 0 0 0 1-16 11 11 0 0 0-21-2A8 8 0 0 0 18 33z" fill="url(#cg${uid})" filter="url(#sh${uid})"/>
+            <g stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" opacity="0.9">
+              <line x1="11" y1="40" x2="53" y2="40"/><line x1="15" y1="47" x2="49" y2="47"/><line x1="20" y1="54" x2="44" y2="54"/>
+            </g>`;
+        } else if (type === 'drizzle' || type === 'rain' || type === 'heavy_rain') {
+          const drops = type === 'drizzle'
+            ? `${rainDrop(25, 46)}${rainDrop(39, 48)}`
+            : type === 'rain'
+              ? `${rainDrop(21, 46)}${rainDrop(32, 49)}${rainDrop(42, 46)}`
+              : `${rainDrop(18, 45)}${rainDrop(27, 50)}${rainDrop(36, 45)}${rainDrop(45, 50)}`;
+          inner = `${darkStormCloud}${drops}`;
+        } else if (type === 'snow' || type === 'heavy_snow') {
+          const flakes = type === 'heavy_snow'
+            ? `${flake(20, 49)}${flake(30, 54)}${flake(40, 49)}${flake(25, 58)}${flake(44, 57)}`
+            : `${flake(23, 50)}${flake(33, 55)}${flake(42, 50)}`;
+          inner = `${darkStormCloud}${flakes}`;
+        } else if (type === 'sleet') {
+          inner = `${darkStormCloud}${rainDrop(24, 46)}${flake(39, 52)}`;
+        } else if (type === 'thunder') {
+          inner = `${darkStormCloud}<polygon points="34,37 24,50 31,50 27,61 42,46 34,46" fill="url(#lg${uid})" filter="url(#sh${uid})"/>${rainDrop(19, 47)}${rainDrop(45, 48)}`;
+        }
+
+        const cls = fixedSize ? '' : 'w-svg-icon';
+        return `<svg class="${cls}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${defs}${inner}</svg>`;
+      }
+
+      function renderWidgetAtmosphere(code, isDay) {
+        const layer = $('widget-fx-layer');
+        if (!layer) return;
+        if (!settings.vis.widgetAtmosphere) { layer.innerHTML = ''; return; }
+
+        const type = getWmoInfo(code).icon;
+        let html = '';
+
+        if (!isDay || settings.widgetBg === 'stars') {
+          const stars = [[10,16,2,0],[24,38,1.5,0.8],[48,14,2,1.5],[68,26,1.6,0.4],[84,18,2.2,1.9],[92,52,1.5,1.1],[18,74,1.8,2.2],[75,78,1.6,0.6]];
+          html += stars.map(([x, y, s, d]) => `<span class="fx-star" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-delay:${d}s;"></span>`).join('');
+        }
+        if (isDay && (type === 'clear' || type === 'partly')) {
+          html += `<div class="fx-sun-glow"></div>`;
+        }
+        if (['partly', 'cloudy', 'rain', 'heavy_rain', 'drizzle', 'snow', 'heavy_snow', 'thunder'].includes(type)) {
+          html += `<div class="fx-cloud" style="top:12px;left:12%;width:130px;height:42px;"></div>`;
+          html += `<div class="fx-cloud" style="top:42px;right:8%;width:160px;height:48px;animation-delay:-6s;"></div>`;
+        }
+        if (['drizzle', 'rain', 'heavy_rain', 'sleet', 'thunder'].includes(type)) {
+          const count = (type === 'heavy_rain' || type === 'thunder') ? 22 : 12;
+          for (let i = 0; i < count; i++) {
+            const left = (i * 9 + 4) % 98;
+            const delay = ((i * 0.23) % 1.2).toFixed(2);
+            const dur = (0.85 + (i % 4) * 0.14).toFixed(2);
+            html += `<span class="fx-raindrop" style="left:${left}%;animation-delay:${delay}s;animation-duration:${dur}s;"></span>`;
+          }
+        }
+        if (['snow', 'heavy_snow', 'sleet'].includes(type)) {
+          const count = type === 'heavy_snow' ? 20 : 12;
+          for (let i = 0; i < count; i++) {
+            const left = (i * 11 + 3) % 97;
+            const sz = 3 + (i % 3) * 1.6;
+            const delay = ((i * 0.45) % 4.5).toFixed(2);
+            html += `<span class="fx-snowflake" style="left:${left}%;width:${sz}px;height:${sz}px;animation-delay:${delay}s;"></span>`;
+          }
+        }
+        if (type === 'fog') {
+          html += `<div class="fx-fog-band" style="top:28%;"></div><div class="fx-fog-band" style="top:62%;animation-delay:-5s;"></div>`;
+        }
+        if (type === 'thunder') {
+          html += `<div class="fx-lightning"></div>`;
+        }
+        layer.innerHTML = html;
+      }
+
+      function convertTempNum(c) {
+        if (c === null || c === undefined || isNaN(c)) return null;
+        return settings.tempUnit === 'F' ? Math.round(c * 9 / 5 + 32) : Math.round(c);
+      }
+      function formatTemp(c, showUnitChar = false) {
+        const val = convertTempNum(c);
+        if (val === null) return '--°';
+        return showUnitChar ? `${val}°${settings.tempUnit}` : `${val}°`;
+      }
+
+      const COMPASS_8 = ['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'];
+      function formatWindDir(deg) {
+        if (deg === null || deg === undefined || isNaN(deg)) return '—';
+        return COMPASS_8[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+      }
+      function renderWindArrowSvg(deg) {
+        const rot = ((deg || 0) + 180) % 360;
+        return `<svg class="wind-arrow" viewBox="0 0 24 24" style="transform:rotate(${rot}deg)" aria-hidden="true"><path d="M12 2l5 17-5-4-5 4z" fill="currentColor"/></svg>`;
+      }
+      function formatWindSpeed(ms) {
+        if (ms === null || ms === undefined || isNaN(ms)) return '—';
+        if (settings.windUnit === 'kmh') return `${Math.round(ms * 3.6)} км/ч`;
+        if (settings.windUnit === 'kn') return `${(ms * 1.94384).toFixed(1).replace('.0', '')} узл`;
+        return `${ms.toFixed(1).replace('.0', '')} м/с`;
+      }
+      function getBeaufortText(ms) {
+        if (ms < 0.5) return 'Штиль';
+        if (ms < 1.6) return 'Тихий';
+        if (ms < 3.4) return 'Лёгкий';
+        if (ms < 5.5) return 'Слабый';
+        if (ms < 8.0) return 'Умеренный';
+        if (ms < 10.8) return 'Свежий';
+        if (ms < 13.9) return 'Сильный';
+        if (ms < 17.2) return 'Крепкий';
+        if (ms < 20.8) return 'Очень крепкий';
+        return 'Шторм';
+      }
+      function formatPressure(hpa) {
+        if (hpa === null || hpa === undefined || isNaN(hpa)) return '—';
+        if (settings.pressureUnit === 'mm') return `${Math.round(hpa * 0.750062)} мм`;
+        return `${Math.round(hpa)} гПа`;
+      }
+      function formatVisibility(meters) {
+        if (meters === null || meters === undefined || isNaN(meters)) return '—';
+        if (meters < 1000) return `${Math.round(meters)} м`;
+        return `${(meters / 1000).toFixed(1).replace('.0', '')} км`;
+      }
+      function analyzeFog(code, temp, dewPoint, humidity, windMs, visMeters) {
+        if (code === 45 || code === 48) {
+          return { level: 'high', short: code === 48 ? 'Ледяной туман' : 'Туман', full: code === 48 ? 'Густой ледяной туман' : 'Туман (ограниченная видимость)' };
+        }
+        const spread = (temp !== null && dewPoint !== null && !isNaN(temp) && !isNaN(dewPoint)) ? (temp - dewPoint) : null;
+        if ((visMeters !== null && visMeters <= 1000) || (spread !== null && spread <= 1.2 && humidity >= 94 && windMs <= 3.5)) {
+          return { level: 'high', short: 'Риск тумана', full: 'Высокая вероятность тумана' };
+        }
+        if ((visMeters !== null && visMeters <= 4000) || (spread !== null && spread <= 2.5 && humidity >= 88 && windMs <= 4.5)) {
+          return { level: 'med', short: 'Дымка/туман', full: 'Возможна дымка или слабый туман' };
+        }
+        return { level: 'low', short: 'Нет', full: 'Туман маловероятен' };
+      }
+
+      function getUvLabel(uv) {
+        if (uv === null || uv === undefined || isNaN(uv)) return '—';
+        const v = Math.round(uv * 10) / 10;
+        if (v < 3) return `${v} (Низкий)`;
+        if (v < 6) return `${v} (Умеренный)`;
+        if (v < 8) return `${v} (Высокий)`;
+        return `${v} (Оч. высокий)`;
+      }
+      function getAqiLabel(aqi) {
+        if (aqi === null || aqi === undefined || isNaN(aqi)) return '—';
+        if (aqi <= 20) return `${aqi} (Отличный)`;
+        if (aqi <= 40) return `${aqi} (Хороший)`;
+        if (aqi <= 60) return `${aqi} (Средний)`;
+        if (aqi <= 80) return `${aqi} (Плохой)`;
+        return `${aqi} (Опасный)`;
+      }
+      function formatDuration(seconds) {
+        if (!seconds || isNaN(seconds)) return '-- ч -- м';
+        const h = Math.floor(seconds / 3600);
+        const m = Math.round((seconds % 3600) / 60);
+        return `${h} ч ${String(m).padStart(2, '0')} м`;
+      }
+
+      async function fetchWeather(forceRefresh = false) {
+        const { lat, lon, name, region } = state.city;
+        const cKey = cityKey(state.city);
+        $('cur-city-name').textContent = name;
+        $('cur-city-sub').textContent = `${region || 'Украина'} • ${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E`;
+        $('btn-google-link').href = `https://www.google.com/search?q=${encodeURIComponent('погода ' + name + ' Украина')}`;
+
+        const cached = weatherCache.get(cKey);
+        if (!forceRefresh && cached && (Date.now() - cached.ts < 5 * 60 * 1000)) {
+          weatherData = cached.w;
+          airQualityData = cached.aqi;
+          $('weather-status-box').innerHTML = '';
+          $('forecast-shell').style.display = settings.vis.forecastBlock ? 'flex' : 'none';
+          renderCityTabs();
+          renderAllWeather();
+          return;
+        }
+
+        const refreshBtn = $('btn-refresh-weather');
+        if (refreshBtn) refreshBtn.classList.add('is-loading');
+        if (!weatherData || forceRefresh) {
+          $('weather-status-box').innerHTML = `<div class="neu-card loading-banner">Загрузка погоды для г. ${name}...</div>`;
+        }
+
+        const currentVars = 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m';
+        const hourlyVarsWithVis = 'temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,snowfall,weather_code,pressure_msl,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day';
+        const hourlyVarsSafe = 'temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,snowfall,weather_code,pressure_msl,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day';
+        const dailyVars = 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,daylight_duration,sunshine_duration,uv_index_max,precipitation_sum,rain_sum,snowfall_sum,precipitation_hours,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant';
+
+        const makeUrl = (hVars) =>
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${currentVars}&hourly=${hVars}&daily=${dailyVars}&wind_speed_unit=ms&timezone=Europe%2FKyiv&forecast_days=10`;
+        const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,pm10,pm2_5&timezone=Europe%2FKyiv`;
+
+        try {
+          const [wRes, aqiRes] = await Promise.allSettled([fetch(makeUrl(hourlyVarsWithVis)), fetch(aqiUrl)]);
+          let wJson = null;
+          if (wRes.status === 'fulfilled' && wRes.value.ok) wJson = await wRes.value.json();
+          else {
+            const retry = await fetch(makeUrl(hourlyVarsSafe));
+            if (!retry.ok) throw new Error('HTTP ' + retry.status);
+            wJson = await retry.json();
+          }
+          weatherData = wJson;
+          try {
+            if (window._NativeState && typeof window._NativeState.syncWeatherCache === 'function') {
+              window._NativeState.syncWeatherCache(name, JSON.stringify(wJson));
+            }
+          } catch (e) {}
+          airQualityData = (aqiRes.status === 'fulfilled' && aqiRes.value.ok) ? await aqiRes.value.json() : null;
+          weatherCache.set(cKey, { w: weatherData, aqi: airQualityData, ts: Date.now() });
+
+          $('weather-status-box').innerHTML = '';
+          $('forecast-shell').style.display = settings.vis.forecastBlock ? 'flex' : 'none';
+          renderCityTabs();
+          renderAllWeather();
+        } catch (err) {
+          $('weather-status-box').innerHTML = `<div class="error-banner">Не удалось загрузить погоду (${err.message || 'нет сети'}). Нажмите кнопку обновления.</div>`;
+        } finally {
+          if (refreshBtn) refreshBtn.classList.remove('is-loading');
+        }
+      }
+
+      function applyViewStyleVisibility() {
+        const isWidget = state.viewStyle === 'widget';
+        $('btn-toggle-view-style').textContent = isWidget ? '◫ Подробно' : '◫ Виджет';
+        $('btn-toggle-view-style').classList.toggle('active', isWidget);
+
+        if (!weatherData || !settings.vis.weatherMainCard) {
+          $('card-weather-main-wrap').style.display = 'none';
+          return;
+        }
+        $('card-weather-main-wrap').style.display = 'flex';
+        $('widget-weather-card').style.display = isWidget ? 'flex' : 'none';
+        $('hero-weather-card').style.display = isWidget ? 'none' : 'flex';
+      }
+
+      function updateWidgetClock() {
+        const now = new Date();
+        $('widget-clock-time').textContent = formatKyivTime(now, true);
+        $('widget-date-str').textContent = formatWidgetDate(now);
+      }
+
+      function renderAllWeather() {
+        if (!weatherData) return;
+        applyViewStyleVisibility();
+        if (settings.vis.weatherMainCard) {
+          if (state.viewStyle === 'widget') renderWidgetCard();
+          else renderCurrentHero();
+        }
+        if (settings.vis.forecastBlock) renderRangeViews();
+      }
+
+      function renderWidgetCard() {
+        const cur = weatherData.current;
+        const h = weatherData.hourly;
+        const d = weatherData.daily;
+
+        const wCard = $('widget-weather-card');
+        const allBgClasses = [
+          'bg-stars', 'bg-aurora', 'bg-sunset', 'bg-ocean', 'bg-cyber',
+          'bg-emerald', 'bg-graphite', 'bg-frost', 'bg-theme', 'bg-solid',
+          'bg-weather-clear', 'bg-weather-cloudy', 'bg-weather-rain',
+          'bg-weather-snow', 'bg-weather-fog', 'bg-weather-storm', 'bg-weather-night'
+        ];
+        wCard.classList.remove(...allBgClasses);
+
+        if (settings.widgetBg === 'weather') {
+          const iconType = getWmoInfo(cur.weather_code).icon;
+          if (!cur.is_day && (iconType === 'clear' || iconType === 'partly')) wCard.classList.add('bg-weather-night');
+          else if (iconType === 'thunder') wCard.classList.add('bg-weather-storm');
+          else if (['snow', 'heavy_snow', 'sleet'].includes(iconType)) wCard.classList.add('bg-weather-snow');
+          else if (['rain', 'heavy_rain', 'drizzle'].includes(iconType)) wCard.classList.add('bg-weather-rain');
+          else if (iconType === 'fog') wCard.classList.add('bg-weather-fog');
+          else if (iconType === 'cloudy') wCard.classList.add('bg-weather-cloudy');
+          else wCard.classList.add('bg-weather-clear');
+        } else {
+          wCard.classList.add('bg-' + (WIDGET_THEMES[settings.widgetBg] ? settings.widgetBg : 'stars'));
+        }
+
+        $('btn-widget-bg').textContent = WIDGET_THEMES[settings.widgetBg] || '✨ Звёздное небо';
+        renderWidgetAtmosphere(cur.weather_code, cur.is_day);
+
+        const nowHourIso = getKyivCurrentHourIso();
+        let hIdx = h.time.findIndex((t) => t.startsWith(nowHourIso));
+        if (hIdx < 0) hIdx = 0;
+
+        const dewPoint = h.dew_point_2m ? h.dew_point_2m[hIdx] : null;
+        const visMeters = h.visibility ? h.visibility[hIdx] : null;
+        const precipProb = h.precipitation_probability ? h.precipitation_probability[hIdx] : (d.precipitation_probability_max[0] || 0);
+        const fog = analyzeFog(cur.weather_code, cur.temperature_2m, dewPoint, cur.relative_humidity_2m, cur.wind_speed_10m, visMeters);
+        const wmo = getWmoInfo(cur.weather_code);
+
+        $('widget-city-title').textContent = state.city.name;
+        $('widget-head-minmax').textContent = `${convertTempNum(d.temperature_2m_max[0])}/${convertTempNum(d.temperature_2m_min[0])}°${settings.tempUnit}`;
+
+        updateWidgetClock();
+        $('widget-humidity-str').textContent = `Влажность: ${cur.relative_humidity_2m}%`;
+        const mainIconSize = parseInt(settings.widgetIconSize, 10) || 78;
+        $('widget-center-icon').innerHTML = renderWeatherSvg(cur.weather_code, cur.is_day, mainIconSize, true);
+        $('widget-cur-temp').textContent = formatTemp(cur.temperature_2m, true);
+
+        $('widget-cond-str').textContent = wmo.text;
+        $('widget-feels-str').textContent = `Ощущается: ${formatTemp(cur.apparent_temperature, true)}`;
+        $('widget-pressure-str').textContent = `Давление: ${formatPressure(cur.pressure_msl)}`;
+        $('widget-wind-str').textContent = `Ветер: ${formatWindSpeed(cur.wind_speed_10m)} ${formatWindDir(cur.wind_direction_10m)}`;
+
+        const miniIconSize = parseInt(settings.widgetMiniIconSize, 10) || 44;
+        let stripHtml = '';
+        const count5 = Math.min(5, d.time.length);
+        for (let i = 0; i < count5; i++) {
+          const wdUpper = getWeekdayShortUpper(d.time[i]);
+          const isActive = state.range === 'hourly' && state.selectedDayIndex === i;
+          stripHtml += `
+            <div class="widget-day-col ${isActive ? 'active' : ''}" data-widget-day="${i}" title="Почасовой прогноз на ${d.time[i]}">
+              <div class="widget-day-lbl">${wdUpper}</div>
+              <div>${renderWeatherSvg(d.weather_code[i], 1, miniIconSize, true)}</div>
+              <div class="widget-day-temps">${convertTempNum(d.temperature_2m_max[i])}/${convertTempNum(d.temperature_2m_min[i])}°</div>
+            </div>`;
+        }
+        $('widget-5days-strip').innerHTML = stripHtml;
+        $('widget-5days-strip').querySelectorAll('[data-widget-day]').forEach((el) => {
+          el.addEventListener('click', () => {
+            state.selectedDayIndex = parseInt(el.dataset.widgetDay, 10);
+            state.range = 'hourly';
+            saveSaved('range', 'hourly');
+            renderWidgetCard();
+            renderRangeViews();
+          });
+        });
+
+        const sr = formatClockIso(d.sunrise[0]);
+        const ss = formatClockIso(d.sunset[0]);
+        $('widget-extra-strip').innerHTML = `
+          <span>💧 Осадки: <b>${precipProb ?? 0}%</b></span>
+          <span>🌫 Туман: <b>${fog.short}</b>${visMeters ? ' (' + formatVisibility(visMeters) + ')' : ''}</span>
+          <span>🌅 ${sr} • 🌇 ${ss}</span>`;
+      }
+
+      function renderCurrentHero() {
+        const cur = weatherData.current;
+        const h = weatherData.hourly;
+        const d = weatherData.daily;
+
+        const nowStr = getKyivCurrentHourIso();
+        let hIdx = h.time.findIndex((t) => t.startsWith(nowStr));
+        if (hIdx < 0) hIdx = 0;
+
+        const dewPoint = h.dew_point_2m ? h.dew_point_2m[hIdx] : null;
+        const visMeters = h.visibility ? h.visibility[hIdx] : null;
+        const precipProb = h.precipitation_probability ? h.precipitation_probability[hIdx] : (d.precipitation_probability_max[0] || 0);
+        const uvNow = h.uv_index ? h.uv_index[hIdx] : 0;
+        const wmo = getWmoInfo(cur.weather_code);
+        const fog = analyzeFog(cur.weather_code, cur.temperature_2m, dewPoint, cur.relative_humidity_2m, cur.wind_speed_10m, visMeters);
+
+        $('hero-icon').innerHTML = renderWeatherSvg(cur.weather_code, cur.is_day, 66);
+        $('hero-temp').textContent = formatTemp(cur.temperature_2m, true);
+        $('hero-minmax').textContent = `Макс ${formatTemp(d.temperature_2m_max[0])} / Мин ${formatTemp(d.temperature_2m_min[0])}`;
+        $('hero-cond').textContent = wmo.text;
+        $('hero-feels').textContent = `Ощущается как ${formatTemp(cur.apparent_temperature, true)}`;
+        $('hero-updated').textContent = `Киев: ${formatKyivTime(new Date())}`;
+
+        const badges = [];
+        badges.push(`<span class="status-pill info">💧 Осадки: ${precipProb ?? 0}%</span>`);
+        if (fog.level === 'high') badges.push(`<span class="status-pill danger">🌫 ${fog.short}${visMeters ? ' (' + formatVisibility(visMeters) + ')' : ''}</span>`);
+        else if (fog.level === 'med') badges.push(`<span class="status-pill warn">🌫 ${fog.short}</span>`);
+        else badges.push(`<span class="status-pill">👁 Видимость: ${visMeters ? formatVisibility(visMeters) : 'Хорошая'}</span>`);
+        if (cur.wind_gusts_10m >= 12) badges.push(`<span class="status-pill warn">💨 Порывы до ${formatWindSpeed(cur.wind_gusts_10m)}</span>`);
+        if (cur.temperature_2m <= 0) badges.push(`<span class="status-pill info">❄ Возможен гололёд</span>`);
+        $('hero-badges').innerHTML = badges.join('');
+
+        const windDirCode = formatWindDir(cur.wind_direction_10m);
+        const beaufort = getBeaufortText(cur.wind_speed_10m);
+        const aqiCur = airQualityData && airQualityData.current ? airQualityData.current : null;
+
+        const allMetrics = [
+          { key: 'wind', lbl: 'Ветер', val: `${renderWindArrowSvg(cur.wind_direction_10m)} ${formatWindSpeed(cur.wind_speed_10m)}`, sub: `${windDirCode} (${Math.round(cur.wind_direction_10m)}°) • ${beaufort} • порывы ${formatWindSpeed(cur.wind_gusts_10m)}` },
+          { key: 'humidity', lbl: 'Влажность / Роса', val: `${cur.relative_humidity_2m}%`, sub: dewPoint !== null ? `Точка росы: ${formatTemp(dewPoint, true)}` : 'Относительная' },
+          { key: 'pressure', lbl: 'Давление', val: formatPressure(cur.pressure_msl), sub: settings.pressureUnit === 'mm' ? `${Math.round(cur.pressure_msl)} гПа` : `${Math.round(cur.pressure_msl * 0.750062)} мм рт.ст.` },
+          { key: 'fog', lbl: 'Туман / Видимость', val: fog.short, sub: visMeters ? `Видимость: ${formatVisibility(visMeters)}` : fog.full },
+          { key: 'clouds', lbl: 'Облачность', val: `${cur.cloud_cover}%`, sub: cur.precipitation > 0 ? `Сейчас осадки: ${cur.precipitation} мм` : 'Осадков сейчас нет' },
+          { key: 'uv', lbl: 'УФ-индекс', val: getUvLabel(uvNow), sub: `Макс сегодня: ${d.uv_index_max ? d.uv_index_max[0] : '--'}` },
+          { key: 'daylight', lbl: 'Световой день', val: formatDuration(d.daylight_duration ? d.daylight_duration[0] : 0), sub: `Солнце: ${formatDuration(d.sunshine_duration ? d.sunshine_duration[0] : 0)}` },
+          { key: 'aqi', lbl: 'Воздух (AQI)', val: aqiCur ? getAqiLabel(aqiCur.european_aqi) : 'Нет данных', sub: aqiCur ? `PM2.5: ${aqiCur.pm2_5} • PM10: ${aqiCur.pm10}` : 'Евроиндекс' }
+        ];
+
+        const visibleMetrics = allMetrics.filter((m) => settings.metricsVis[m.key] !== false);
+        $('hero-metrics').innerHTML = visibleMetrics.map((m) => `
+          <div class="neu-inset-box metric-cell">
+            <div class="metric-lbl">${m.lbl}</div>
+            <div class="metric-val">${m.val}</div>
+            <div class="metric-sub">${m.sub}</div>
+          </div>`).join('');
+
+        const srIso = d.sunrise[0];
+        const ssIso = d.sunset[0];
+        let progress = 0.5;
+        let sunStatus = 'Световой день';
+        if (srIso && ssIso) {
+          const kp = getKyivParts(new Date());
+          const toMins = (iso) => parseInt(iso.slice(11, 13), 10) * 60 + parseInt(iso.slice(14, 16), 10);
+          const mSr = toMins(srIso), mSs = toMins(ssIso), mNow = kp.hour * 60 + kp.minute;
+          if (mNow <= mSr) { progress = 0; sunStatus = `До восхода ${Math.floor((mSr - mNow) / 60)}ч ${(mSr - mNow) % 60}м`; }
+          else if (mNow >= mSs) { progress = 1; sunStatus = 'Солнце зашло'; }
+          else { progress = (mNow - mSr) / Math.max(1, mSs - mSr); const left = mSs - mNow; sunStatus = `До заката ${Math.floor(left / 60)}ч ${left % 60}м`; }
+        }
+        const angle = Math.PI * (1 - progress);
+        const sx = 60 + 48 * Math.cos(angle);
+        const sy = 50 - 38 * Math.sin(angle);
+
+        $('hero-sun-arc').innerHTML = `
+          <div class="sun-end"><span class="sun-end-lbl">🌅 Восход</span><span class="sun-end-val">${formatClockIso(srIso)}</span></div>
+          <div class="sun-arc-center">
+            <svg viewBox="0 0 120 56" width="120" height="46" aria-hidden="true">
+              <path d="M12 50 A48 38 0 0 1 108 50" fill="none" stroke="rgba(148,163,184,0.35)" stroke-width="2.5" stroke-dasharray="4 3"/>
+              <line x1="6" y1="50" x2="114" y2="50" stroke="rgba(148,163,184,0.28)" stroke-width="1.5"/>
+              ${progress > 0 && progress < 1 ? `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5.5" fill="#fbbf24" stroke="#fff" stroke-width="1.5"/>` : `<circle cx="${progress === 0 ? 12 : 108}" cy="50" r="4" fill="#94a3b8"/>`}
+            </svg>
+            <span style="font-size:0.8em; color:var(--text-muted);">${sunStatus}</span>
+          </div>
+          <div class="sun-end right"><span class="sun-end-lbl">🌇 Закат</span><span class="sun-end-val">${formatClockIso(ssIso)}</span></div>`;
+      }
+
+      function renderRangeViews() {
+        document.querySelectorAll('.range-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.range === state.range));
+        if (state.range === 'hourly') {
+          $('panel-hourly').style.display = 'flex';
+          $('panel-daily').style.display = 'none';
+          renderHourlyView();
+        } else {
+          $('panel-hourly').style.display = 'none';
+          $('panel-daily').style.display = 'flex';
+          renderDailyView(state.range === '5days' ? 5 : 10);
+        }
+      }
+
+      function renderHourlyView() {
+        const d = weatherData.daily;
+        const h = weatherData.hourly;
+        if (state.selectedDayIndex >= d.time.length) state.selectedDayIndex = 0;
+
+        $('hourly-day-pills').innerHTML = d.time.map((dateStr, idx) => {
+          const hd = formatHumanDay(dateStr, idx);
+          const lbl = idx === 0 ? 'С текущего часа' : `${hd.title}, ${hd.sub}`;
+          return `<button type="button" class="w-btn day-pill ${idx === state.selectedDayIndex ? 'active' : ''}" data-day-idx="${idx}">${lbl}</button>`;
+        }).join('');
+
+        $('hourly-day-pills').querySelectorAll('.day-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedDayIndex = parseInt(btn.dataset.dayIdx, 10);
+            if (state.viewStyle === 'widget') renderWidgetCard();
+            renderHourlyView();
+          });
+        });
+
+        const selectedDate = d.time[state.selectedDayIndex];
+        const currentHourPrefix = getKyivCurrentHourIso();
+        const srTime = formatClockIso(d.sunrise[state.selectedDayIndex]);
+        const ssTime = formatClockIso(d.sunset[state.selectedDayIndex]);
+
+        const hourIndices = [];
+        const maxHours = parseInt(settings.hourlyCount, 10) || 24;
+        if (state.selectedDayIndex === 0) {
+          let startIdx = h.time.findIndex((t) => t.slice(0, 13) >= currentHourPrefix);
+          if (startIdx < 0) startIdx = 0;
+          const endIdx = Math.min(h.time.length, startIdx + maxHours);
+          for (let i = startIdx; i < endIdx; i++) hourIndices.push(i);
+          $('hourly-list-heading').textContent = `ПОЧАСОВАЯ (${hourIndices.length} Ч. С ${formatClockIso(h.time[startIdx])})`;
+        } else {
+          h.time.forEach((t, idx) => { if (t.startsWith(selectedDate)) hourIndices.push(idx); });
+          const hd = formatHumanDay(selectedDate, state.selectedDayIndex);
+          $('hourly-list-heading').textContent = `ПОЧАСОВАЯ: ${hd.title.toUpperCase()}, ${hd.sub.toUpperCase()}`;
+        }
+
+        $('chart-day-summary').textContent = `🌅 ${srTime} • 🌇 ${ssTime}`;
+        $('hourly-count-lbl').textContent = `${hourIndices.length} ч.`;
+        renderHourlyChart(hourIndices);
+
+        const rowsHtml = hourIndices.map((idx) => {
+          const iso = h.time[idx];
+          const timeStr = formatClockIso(iso);
+          const isNow = iso.startsWith(currentHourPrefix);
+          const isNextDay = state.selectedDayIndex === 0 && !iso.startsWith(selectedDate);
+          const temp = h.temperature_2m[idx];
+          const appTemp = h.apparent_temperature[idx];
+          const code = h.weather_code[idx];
+          const isDay = h.is_day ? h.is_day[idx] : 1;
+          const pProb = h.precipitation_probability ? (h.precipitation_probability[idx] ?? 0) : 0;
+          const precipMm = h.precipitation ? (h.precipitation[idx] ?? 0) : 0;
+          const rainMm = h.rain ? (h.rain[idx] ?? 0) : 0;
+          const snowCm = h.snowfall ? (h.snowfall[idx] ?? 0) : 0;
+          const hum = h.relative_humidity_2m[idx];
+          const dew = h.dew_point_2m ? h.dew_point_2m[idx] : null;
+          const vis = h.visibility ? h.visibility[idx] : null;
+          const windSp = h.wind_speed_10m[idx];
+          const windDir = h.wind_direction_10m[idx];
+          const windGust = h.wind_gusts_10m[idx];
+          const press = h.pressure_msl[idx];
+          const clouds = h.cloud_cover[idx];
+          const uv = h.uv_index ? h.uv_index[idx] : 0;
+
+          const wmo = getWmoInfo(code);
+          const fog = analyzeFog(code, temp, dew, hum, windSp, vis);
+          const windCode = formatWindDir(windDir);
+          const precipDetail = precipMm > 0 ? `${pProb}% (${precipMm.toFixed(1)} мм)` : `${pProb}%`;
+
+          let timeSub = '';
+          if (isNow) timeSub = '<div style="font-size:0.72em;color:var(--accent);font-weight:800;">СЕЙЧАС</div>';
+          else if (isNextDay) timeSub = '<div style="font-size:0.72em;color:var(--text-muted);">завтра</div>';
+
+          return `
+            <div class="hour-row ${isNow ? 'is-now' : ''} ${settings.hourlyAutoExpand ? 'expanded' : ''}" data-hour-row>
+              <div class="hour-main">
+                <div class="hour-time">${timeStr}${timeSub}</div>
+                <div class="hour-icon">${renderWeatherSvg(code, isDay, 30)}</div>
+                <div class="hour-desc-col">
+                  <div class="hour-cond">${wmo.text}</div>
+                  <div class="hour-sub-tags">
+                    <span class="precip-tag">💧 ${precipDetail}</span>
+                    ${fog.level !== 'low' ? `<span class="fog-tag">🌫 ${fog.short}</span>` : ''}
+                    <span>💦 ${hum}%</span>
+                  </div>
+                </div>
+                <div class="hour-wind-col">${renderWindArrowSvg(windDir)}<span>${windCode} ${formatWindSpeed(windSp)}</span></div>
+                <div class="hour-temp-col">
+                  <div class="hour-temp-val">${formatTemp(temp)}</div>
+                  <div style="font-size:0.75em; color:var(--text-muted);">ощ ${formatTemp(appTemp)}</div>
+                </div>
+              </div>
+              <div class="hour-details">
+                <div class="detail-kv"><span class="detail-k">Осадки</span><span class="detail-v">${pProb}% • Дождь ${rainMm.toFixed(1)} мм • Снег ${snowCm.toFixed(1)} см</span></div>
+                <div class="detail-kv"><span class="detail-k">Туман / Видимость</span><span class="detail-v">${fog.full}${vis ? ` (${formatVisibility(vis)})` : ''}</span></div>
+                <div class="detail-kv"><span class="detail-k">Ветер и порывы</span><span class="detail-v">${windCode} (${Math.round(windDir)}°) ${formatWindSpeed(windSp)} • пор. ${formatWindSpeed(windGust)}</span></div>
+                <div class="detail-kv"><span class="detail-k">Влажность / Роса</span><span class="detail-v">${hum}% / ${dew !== null ? formatTemp(dew, true) : '—'}</span></div>
+                <div class="detail-kv"><span class="detail-k">Давление / Облака</span><span class="detail-v">${formatPressure(press)} • ${clouds}%</span></div>
+                <div class="detail-kv"><span class="detail-k">УФ / Солнце</span><span class="detail-v">УФ ${uv !== null ? uv.toFixed(1) : '—'} • 🌅${srTime} 🌇${ssTime}</span></div>
+              </div>
+            </div>`;
+        }).join('');
+
+        $('hourly-list').innerHTML = rowsHtml;
+        $('hourly-list').querySelectorAll('[data-hour-row]').forEach((row) => {
+          row.addEventListener('click', () => row.classList.toggle('expanded'));
+        });
+      }
+
+      function renderHourlyChart(indices) {
+        if (!indices.length) { $('hourly-chart-svg').innerHTML = ''; return; }
+        const h = weatherData.hourly;
+        const temps = indices.map((i) => convertTempNum(h.temperature_2m[i]));
+        const probs = indices.map((i) => (h.precipitation_probability ? (h.precipitation_probability[i] || 0) : 0));
+        const minT = Math.min(...temps), maxT = Math.max(...temps), spanT = Math.max(4, maxT - minT);
+        const stepX = 34, padL = 18, padR = 18, W = Math.max(320, padL + padR + (indices.length - 1) * stepX), H = 128, topY = 24, botY = 92;
+
+        const pts = indices.map((idx, pos) => {
+          const tv = temps[pos];
+          const x = padL + pos * stepX;
+          const y = botY - ((tv - minT) / spanT) * (botY - topY);
+          return { x, y, t: tv, p: probs[pos], hr: h.time[idx].slice(11, 13) };
+        });
+
+        const pathD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaD = `${pathD} L${pts[pts.length - 1].x.toFixed(1)},${botY + 8} L${pts[0].x.toFixed(1)},${botY + 8} Z`;
+        const bars = pts.map((p) => {
+          const barH = (p.p / 100) * 32;
+          return barH > 0 ? `<rect x="${(p.x - 5).toFixed(1)}" y="${(botY + 8 - barH).toFixed(1)}" width="10" height="${barH.toFixed(1)}" rx="2" fill="rgba(96, 165, 250, 0.38)"/>` : '';
+        }).join('');
+
+        const dotsAndLabels = pts.map((p, i) => {
+          const showLabel = i % 2 === 0 || i === pts.length - 1;
+          return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#fbbf24"/>
+            ${showLabel ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">${p.t}°</text>` : ''}
+            ${showLabel ? `<text x="${p.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${p.hr}</text>` : ''}`;
+        }).join('');
+
+        $('hourly-chart-svg').innerHTML = `
+          <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block; color:var(--text);">
+            <defs><linearGradient id="tempAreaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.28"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0.01"/></linearGradient></defs>
+            ${bars}<path d="${areaD}" fill="url(#tempAreaGrad)"/><path d="${pathD}" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${dotsAndLabels}
+          </svg>`;
+      }
+
+      function renderDailyView(daysCount) {
+        const d = weatherData.daily;
+        const count = Math.min(daysCount, d.time.length);
+        $('daily-section-title').textContent = `ПРОГНОЗ НА ${count} ДНЕЙ`;
+
+        const sliceMins = d.temperature_2m_min.slice(0, count);
+        const sliceMaxs = d.temperature_2m_max.slice(0, count);
+        const globalMin = Math.min(...sliceMins), globalMax = Math.max(...sliceMaxs), globalSpan = Math.max(1, globalMax - globalMin);
+
+        let html = '';
+        for (let i = 0; i < count; i++) {
+          const hd = formatHumanDay(d.time[i], i);
+          const code = d.weather_code[i], wmo = getWmoInfo(code);
+          const tMin = d.temperature_2m_min[i], tMax = d.temperature_2m_max[i];
+          const pProb = d.precipitation_probability_max ? (d.precipitation_probability_max[i] ?? 0) : 0;
+          const pSum = d.precipitation_sum ? (d.precipitation_sum[i] ?? 0) : 0;
+          const pHours = d.precipitation_hours ? (d.precipitation_hours[i] ?? 0) : 0;
+          const windMax = d.wind_speed_10m_max[i], gustMax = d.wind_gusts_10m_max[i], windDom = d.wind_direction_10m_dominant[i];
+          const sr = formatClockIso(d.sunrise[i]), ss = formatClockIso(d.sunset[i]);
+          const uvMax = d.uv_index_max ? d.uv_index_max[i] : '--';
+          const leftPct = ((tMin - globalMin) / globalSpan) * 100;
+          const widthPct = Math.max(8, ((tMax - tMin) / globalSpan) * 100);
+
+          html += `
+            <div class="day-row" data-day-row="${i}">
+              <div class="day-main">
+                <div class="day-name-col"><span class="day-name">${hd.title}</span><span class="day-date">${hd.sub}</span></div>
+                <div style="display:flex; justify-content:center;">${renderWeatherSvg(code, 1, 30)}</div>
+                <div class="day-precip">${pProb > 0 ? '💧 ' + pProb + '%' : '—'}</div>
+                <div class="day-temp-bar-wrap">
+                  <span class="day-tmin">${formatTemp(tMin)}</span>
+                  <div class="temp-track"><div class="temp-fill" style="left:${leftPct.toFixed(1)}%; width:${widthPct.toFixed(1)}%;"></div></div>
+                  <span class="day-tmax">${formatTemp(tMax)}</span>
+                </div>
+              </div>
+              <div class="day-details">
+                <div style="font-size:0.92em; font-weight:700;">${wmo.text}</div>
+                <div class="day-details-grid">
+                  <div class="detail-kv"><span class="detail-k">Ощущается</span><span class="detail-v">${formatTemp(d.apparent_temperature_min[i])} / ${formatTemp(d.apparent_temperature_max[i])}</span></div>
+                  <div class="detail-kv"><span class="detail-k">Осадки за день</span><span class="detail-v">${pProb}% • ${pSum.toFixed(1)} мм (${pHours} ч)</span></div>
+                  <div class="detail-kv"><span class="detail-k">Ветер (макс/пор.)</span><span class="detail-v">${formatWindDir(windDom)} ${formatWindSpeed(windMax)} / ${formatWindSpeed(gustMax)}</span></div>
+                  <div class="detail-kv"><span class="detail-k">Восход / Закат</span><span class="detail-v">🌅 ${sr} • 🌇 ${ss}</span></div>
+                  <div class="detail-kv"><span class="detail-k">Световой день</span><span class="detail-v">${formatDuration(d.daylight_duration[i])}</span></div>
+                  <div class="detail-kv"><span class="detail-k">Макс. УФ</span><span class="detail-v">${uvMax}</span></div>
+                </div>
+                <button type="button" class="w-btn primary" data-jump-hourly="${i}" style="align-self:flex-start;">Почасовой прогноз на ${hd.sub} →</button>
+              </div>
+            </div>`;
+        }
+        $('daily-list').innerHTML = html;
+        $('daily-list').querySelectorAll('[data-day-row]').forEach((row) => {
+          row.addEventListener('click', (e) => { if (!e.target.closest('[data-jump-hourly]')) row.classList.toggle('expanded'); });
+        });
+        $('daily-list').querySelectorAll('[data-jump-hourly]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.selectedDayIndex = parseInt(btn.dataset.jumpHourly, 10);
+            state.range = 'hourly';
+            saveSaved('range', 'hourly');
+            if (state.viewStyle === 'widget') renderWidgetCard();
+            renderRangeViews();
+          });
+        });
+      }
+      function isCityInTabs(city) {
+        return state.selectedCities.some((f) => f.name === city.name && Math.abs(f.lat - city.lat) < 0.05);
+      }
+
+      function renderCityTabs() {
+        const bar = $('city-tabs-bar');
+        if (!bar) return;
+        const tabsHtml = state.selectedCities.map((c, idx) => {
+          const isCur = c.name === state.city.name && Math.abs(c.lat - state.city.lat) < 0.05;
+          const cached = weatherCache.get(cityKey(c));
+          const tempStr = cached && cached.w && cached.w.current ? formatTemp(cached.w.current.temperature_2m) : '';
+          const closeBtn = state.selectedCities.length > 1
+            ? `<button type="button" class="city-tab-close" data-tab-close="${idx}" title="Убрать вкладку">✕</button>`
+            : '';
+          return `
+            <div class="city-tab ${isCur ? 'active' : ''}" data-tab-idx="${idx}" role="button" tabindex="0">
+              <span>${c.name}</span>
+              ${tempStr ? `<span class="city-tab-temp">${tempStr}</span>` : ''}
+              ${closeBtn}
+            </div>`;
+        }).join('');
+
+        bar.innerHTML = `${tabsHtml}<button type="button" class="city-tab-add" id="btn-add-city-tab" title="Добавить город во вкладки">＋ Город</button>`;
+
+        bar.querySelectorAll('[data-tab-idx]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            const closeEl = e.target.closest('[data-tab-close]');
+            const idx = parseInt(el.dataset.tabIdx, 10);
+            if (closeEl) {
+              e.stopPropagation();
+              removeCityTab(idx);
+              return;
+            }
+            const picked = state.selectedCities[idx];
+            if (picked) selectCity(picked, false);
+          });
+        });
+
+        const addBtn = $('btn-add-city-tab');
+        if (addBtn) addBtn.addEventListener('click', openCityModal);
+      }
+
+      function removeCityTab(idx) {
+        if (state.selectedCities.length <= 1) return;
+        const removed = state.selectedCities[idx];
+        state.selectedCities.splice(idx, 1);
+        saveSaved('selectedCities', state.selectedCities);
+        if (removed && removed.name === state.city.name && Math.abs(removed.lat - state.city.lat) < 0.05) {
+          const nextCity = state.selectedCities[Math.max(0, idx - 1)] || state.selectedCities[0];
+          selectCity(nextCity, false);
+        } else {
+          renderCityTabs();
+        }
+      }
+
+      function toggleCityInTabs(city) {
+        if (isCityInTabs(city)) {
+          if (state.selectedCities.length <= 1) return;
+          const idx = state.selectedCities.findIndex((f) => f.name === city.name && Math.abs(f.lat - city.lat) < 0.05);
+          if (idx >= 0) removeCityTab(idx);
+        } else {
+          state.selectedCities.push(city);
+          if (state.selectedCities.length > 12) state.selectedCities.shift();
+          saveSaved('selectedCities', state.selectedCities);
+          renderCityTabs();
+        }
+      }
+
+      function selectCity(city, closeModal = true) {
+        if (!isCityInTabs(city)) {
+          state.selectedCities.push(city);
+          if (state.selectedCities.length > 12) state.selectedCities.shift();
+          saveSaved('selectedCities', state.selectedCities);
+        }
+        state.city = city;
+        state.selectedDayIndex = 0;
+        saveSaved('city', city);
+        if (closeModal) $('city-modal').classList.remove('open');
+        renderCityTabs();
+        fetchWeather(false);
+        if (settings.moonAutoSyncCity) {
+          state.moonCoordMode = 'city';
+          saveSaved('moonCoordMode', 'city');
+          if (state.activeMainTab === 'moon') renderMoonTab();
+        }
+      }
+
+      function renderCityList(list) {
+        if (!list.length) {
+          $('city-results-list').innerHTML = `<div class="loading-banner">В пределах Украины ничего не найдено.</div>`;
+          return;
+        }
+        $('city-results-list').innerHTML = list.map((c, idx) => {
+          const inTabs = isCityInTabs(c);
+          return `
+            <div class="city-option" data-city-idx="${idx}">
+              <div style="min-width:0; flex:1;">
+                <div class="city-opt-title">${c.name}</div>
+                <div class="city-opt-region">${c.region || 'Украина'} • ${c.lat.toFixed(2)}°N, ${c.lon.toFixed(2)}°E</div>
+              </div>
+              <button type="button" class="city-tab-toggle-btn ${inTabs ? 'in-tabs' : ''}" data-tab-toggle="${idx}">
+                ${inTabs ? '✓ Вкладка' : '+ Вкладки'}
+              </button>
+            </div>`;
+        }).join('');
+
+        $('city-results-list').querySelectorAll('[data-city-idx]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            const toggleBtn = e.target.closest('[data-tab-toggle]');
+            if (toggleBtn) {
+              e.stopPropagation();
+              const idx = parseInt(toggleBtn.dataset.tabToggle, 10);
+              toggleCityInTabs(list[idx]);
+              renderCityList(list);
+              return;
+            }
+            selectCity(list[parseInt(el.dataset.cityIdx, 10)], true);
+          });
+        });
+      }
+
+      async function searchUkrainianCities(query) {
+        const q = query.trim();
+        if (!q) {
+          $('city-search-hint').textContent = 'Популярные города Украины (можно выбрать несколько во вкладки):';
+          renderCityList(PRESET_CITIES);
+          return;
+        }
+        const localMatches = PRESET_CITIES.filter((c) =>
+          c.name.toLowerCase().includes(q.toLowerCase()) || (c.region && c.region.toLowerCase().includes(q.toLowerCase()))
+        );
+        $('city-search-hint').textContent = 'Поиск населённых пунктов Украины...';
+        try {
+          const langs = /[іїєґ]/i.test(q) ? ['uk', 'ru'] : ['ru', 'uk'];
+          const res1 = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=15&language=${langs[0]}&format=json&countryCode=UA`);
+          const data1 = res1.ok ? await res1.json() : {};
+          let results = (data1.results || []).filter((r) => r.country_code === 'UA');
+          if (results.length < 3) {
+            const res2 = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=${langs[1]}&format=json&countryCode=UA`);
+            const data2 = res2.ok ? await res2.json() : {};
+            const seen = new Set(results.map((r) => r.id));
+            (data2.results || []).filter((r) => r.country_code === 'UA').forEach((r) => { if (!seen.has(r.id)) results.push(r); });
+          }
+          const mapped = results.map((r) => ({
+            id: 'geo_' + r.id, name: r.name,
+            region: [r.admin1, r.admin2].filter(Boolean).join(', ') || 'Украина',
+            lat: r.latitude, lon: r.longitude
+          }));
+          const merged = [...mapped];
+          localMatches.forEach((lm) => {
+            if (!merged.some((m) => Math.abs(m.lat - lm.lat) < 0.08 && Math.abs(m.lon - lm.lon) < 0.08)) merged.push(lm);
+          });
+          $('city-search-hint').textContent = `Найдено в Украине: ${merged.length}`;
+          renderCityList(merged);
+        } catch (err) {
+          $('city-search-hint').textContent = 'Офлайн-поиск по справочнику Украины:';
+          renderCityList(localMatches);
+        }
+      }
+
+      // --- Астрономический движок Луны и Солнца ---
+      const RAD = Math.PI / 180, DAY_MS = 86400000, J1970 = 2440588, J2000 = 2451545, OBLIQUITY = RAD * 23.4397, SYNODIC_MONTH = 29.53058867;
+      function toDays(ms) { return (ms / DAY_MS) - 0.5 + J1970 - J2000; }
+      function rightAscension(l, b) { return Math.atan2(Math.sin(l) * Math.cos(OBLIQUITY) - Math.tan(b) * Math.sin(OBLIQUITY), Math.cos(l)); }
+      function declination(l, b) { return Math.asin(Math.sin(b) * Math.cos(OBLIQUITY) + Math.cos(b) * Math.sin(OBLIQUITY) * Math.sin(l)); }
+      function siderealTime(d, lw) { return RAD * (280.16 + 360.9856235 * d) - lw; }
+      function altitude(H, phi, dec) { return Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H)); }
+
+      function sunCoords(d) {
+        const M = RAD * (357.5291 + 0.98560028 * d);
+        const C = RAD * (1.9148 * Math.sin(M) + 0.02 * Math.sin(2 * M) + 0.0003 * Math.sin(3 * M));
+        const L = M + C + RAD * 102.9372 + Math.PI;
+        return { dec: declination(L, 0), ra: rightAscension(L, 0) };
+      }
+      function moonCoords(d) {
+        const L = RAD * (218.316 + 13.176396 * d), M = RAD * (134.963 + 13.064993 * d), F = RAD * (93.272 + 13.229350 * d);
+        const l = L + RAD * 6.289 * Math.sin(M), b = RAD * 5.128 * Math.sin(F), dt = 385001 - 20905 * Math.cos(M);
+        return { ra: rightAscension(l, b), dec: declination(l, b), dist: dt };
+      }
+      function getMoonIllumination(ms) {
+        const d = toDays(ms), s = sunCoords(d), m = moonCoords(d), sdist = 149598000;
+        const phi = Math.acos(Math.sin(s.dec) * Math.sin(m.dec) + Math.cos(s.dec) * Math.cos(m.dec) * Math.cos(s.ra - m.ra));
+        const inc = Math.atan2(sdist * Math.sin(phi), m.dist - sdist * Math.cos(phi));
+        const angle = Math.atan2(Math.cos(s.dec) * Math.sin(s.ra - m.ra), Math.sin(s.dec) * Math.cos(m.dec) - Math.cos(s.dec) * Math.sin(m.dec) * Math.cos(s.ra - m.ra));
+        let phase = 0.5 + 0.5 * inc * (angle < 0 ? -1 : 1) / Math.PI;
+        if (phase < 0) phase += 1; if (phase >= 1) phase -= 1;
+        return { fraction: (1 + Math.cos(inc)) / 2, phase, angle, dist: m.dist };
+      }
+      function getMoonAltitude(ms, lat, lng) {
+        const d = toDays(ms), c = moonCoords(d), H = siderealTime(d, RAD * -lng) - c.ra;
+        let h = altitude(H, RAD * lat, c.dec);
+        return h + 0.0002967 / Math.tan(h + 0.00312536 / (h + 0.08901179));
+      }
+      function getSunAltitude(ms, lat, lng) {
+        const d = toDays(ms), c = sunCoords(d);
+        return altitude(siderealTime(d, RAD * -lng) - c.ra, RAD * lat, c.dec);
+      }
+
+      function scanRiseSet(midnightMs, lat, lng, altFn, targetDeg) {
+        const hc = targetDeg * RAD;
+        let h0 = altFn(midnightMs, lat, lng) - hc, rise = null, set = null, maxAlt = -90, transitMs = midnightMs;
+        for (let i = 1; i <= 24; i += 2) {
+          const h1 = altFn(midnightMs + i * 3600000, lat, lng) - hc;
+          const h2 = altFn(midnightMs + (i + 1) * 3600000, lat, lng) - hc;
+          const a = (h0 + h2) / 2 - h1, b = (h2 - h0) / 2, xe = -b / (2 * a), ye = (a * xe + b) * xe + h1, d = b * b - 4 * a * h1;
+          let roots = 0, x1 = 0, x2 = 0;
+          if (d >= 0) {
+            const dx = Math.sqrt(d) / (Math.abs(a) * 2);
+            x1 = xe - dx; x2 = xe + dx;
+            if (Math.abs(x1) <= 1) roots++;
+            if (Math.abs(x2) <= 1) roots++;
+            if (x1 < -1) x1 = x2;
+          }
+          if (roots === 1) { if (h0 < 0) rise = i + x1; else set = i + x1; }
+          else if (roots === 2) { rise = i + (ye < 0 ? x2 : x1); set = i + (ye < 0 ? x1 : x2); }
+          if (rise !== null && set !== null) break;
+          h0 = h2;
+        }
+        for (let h = 0; h < 24; h += 0.5) {
+          const deg = altFn(midnightMs + h * 3600000, lat, lng) / RAD;
+          if (deg > maxAlt) { maxAlt = deg; transitMs = midnightMs + h * 3600000; }
+        }
+        return {
+          riseMs: rise !== null ? midnightMs + rise * 3600000 : null,
+          setMs: set !== null ? midnightMs + set * 3600000 : null,
+          alwaysUp: rise === null && set === null && h0 > 0,
+          alwaysDown: rise === null && set === null && h0 <= 0,
+          maxAltDeg: maxAlt, transitMs
+        };
+      }
+
+      function getMoonPhaseInfo(phase) {
+        if (phase < 0.025 || phase >= 0.975) return { name: 'Новолуние', short: 'Новолуние' };
+        if (phase < 0.225) return { name: 'Растущий серп (Молодая луна)', short: 'Растущий серп' };
+        if (phase < 0.275) return { name: 'Первая четверть', short: 'Первая четверть' };
+        if (phase < 0.475) return { name: 'Растущая луна', short: 'Растущая луна' };
+        if (phase < 0.525) return { name: 'Полнолуние', short: 'Полнолуние' };
+        if (phase < 0.725) return { name: 'Убывающая луна', short: 'Убывающая луна' };
+        if (phase < 0.775) return { name: 'Последняя четверть', short: 'Последняя четверть' };
+        return { name: 'Убывающий серп (Старая луна)', short: 'Убывающий серп' };
+      }
+
+      function renderMoonSvg(phase, size = 100) {
+        const r = 44, cx = 50, cy = 50;
+        let litShape = '';
+        if (phase >= 0.495 && phase <= 0.505) litShape = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#fef3c7"/>`;
+        else if (phase > 0.005 && phase < 0.995) {
+          const rx = r * Math.abs(Math.cos(phase * 2 * Math.PI));
+          if (phase <= 0.5) litShape = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${phase < 0.25 ? 0 : 1} ${cx} ${cy - r} Z" fill="#fef3c7"/>`;
+          else litShape = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 0 ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${phase < 0.75 ? 0 : 1} ${cx} ${cy - r} Z" fill="#fef3c7"/>`;
+        }
+        return `<svg class="w-svg-icon" viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">
+          <circle cx="${cx}" cy="${cy}" r="${r}" fill="#141821" stroke="rgba(226,232,240,0.22)" stroke-width="1.5"/>${litShape}
+          <g fill="rgba(100, 116, 139, 0.18)"><circle cx="38" cy="36" r="6"/><circle cx="62" cy="44" r="8"/><circle cx="46" cy="64" r="5"/><circle cx="58" cy="28" r="3.5"/></g>
+        </svg>`;
+      }
+
+      function findNextPhaseMs(startMs, targetPhase) {
+        const step = 6 * 3600000;
+        const diff = (p) => { let d = p - targetPhase; if (d > 0.5) d -= 1; if (d < -0.5) d += 1; return d; };
+        let prevT = startMs, prevD = diff(getMoonIllumination(prevT).phase);
+        for (let i = 1; i <= 140; i++) {
+          const curT = startMs + i * step, curD = diff(getMoonIllumination(curT).phase);
+          if (prevD <= 0 && curD >= 0 && Math.abs(curD - prevD) < 0.5) {
+            let lo = prevT, hi = curT;
+            for (let k = 0; k < 20; k++) { const mid = (lo + hi) / 2; if (diff(getMoonIllumination(mid).phase) < 0) lo = mid; else hi = mid; }
+            return (lo + hi) / 2;
+          }
+          prevT = curT; prevD = curD;
+        }
+        return null;
+      }
+
+      function getActiveMoonLocation() {
+        if (state.moonCoordMode === 'custom' && state.moonCustomCoords && !isNaN(state.moonCustomCoords.lat)) {
+          return { modeLabel: 'Свои координаты', name: 'Свои координаты', lat: Number(state.moonCustomCoords.lat), lon: Number(state.moonCustomCoords.lon) };
+        }
+        if (state.moonCoordMode === 'city' || settings.moonAutoSyncCity) {
+          return { modeLabel: 'Город погоды', name: `${state.city.name} (${state.city.region || 'UA'})`, lat: state.city.lat, lon: state.city.lon };
+        }
+        const ob = UA_OBLASTS.find((o) => o.id === state.moonOblastId) || UA_OBLASTS[0];
+        return { modeLabel: 'Область', name: `${ob.name} (${ob.city})`, lat: ob.lat, lon: ob.lon };
+      }
+
+      function initMoonOblastSelect() {
+        const sel = $('moon-oblast-select');
+        sel.innerHTML = UA_OBLASTS.map((ob) => `<option value="${ob.id}">${ob.name} (${ob.city})</option>`).join('');
+        sel.value = state.moonOblastId;
+      }
+
+      function renderMoonTab() {
+        const loc = getActiveMoonLocation();
+        $('moon-oblast-select').value = state.moonOblastId;
+        $('moon-coords-display').textContent = `📍 ${loc.name} • ${loc.lat.toFixed(4)}° N, ${loc.lon.toFixed(4)}° E • Время: Киев`;
+        $('moon-mode-badge').textContent = loc.modeLabel;
+        $('inp-moon-date').value = state.moonDateStr;
+
+        const midnightMs = getKyivMidnightMs(state.moonDateStr);
+        const noonMs = midnightMs + 12 * 3600000;
+        const illum = getMoonIllumination(noonMs);
+        const pInfo = getMoonPhaseInfo(illum.phase);
+
+        $('moon-hero-svg').innerHTML = renderMoonSvg(illum.phase, 102);
+        $('moon-phase-name').textContent = pInfo.name;
+        $('moon-illum-text').textContent = `Освещённость: ${Math.round(illum.fraction * 100)}%`;
+        $('moon-age-text').textContent = `Возраст Луны: ${(illum.phase * SYNODIC_MONTH).toFixed(1)} сут. (${Math.round(illum.phase * 100)}% цикла)`;
+        $('moon-dist-text').textContent = `Расстояние до Земли: ${Math.round(illum.dist).toLocaleString('ru-RU')} км`;
+
+        const [y, m, d] = state.moonDateStr.split('-').map(Number);
+        const dateLabel = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+          .format(new Date(Date.UTC(y, m - 1, d, 12, 0, 0)));
+        $('moon-date-label').textContent = `${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)} • ${loc.name}`;
+
+        const moonTimes = scanRiseSet(midnightMs, loc.lat, loc.lon, getMoonAltitude, 0.133);
+        const sunTimes = scanRiseSet(midnightMs, loc.lat, loc.lon, getSunAltitude, -0.833);
+        const moonRiseStr = moonTimes.riseMs ? formatKyivTime(moonTimes.riseMs) : (moonTimes.alwaysUp ? 'Над горизонтом' : 'Не восходит в эти сутки');
+        const moonSetStr = moonTimes.setMs ? formatKyivTime(moonTimes.setMs) : (moonTimes.alwaysDown ? 'Под горизонтом' : 'Не заходит в эти сутки');
+
+        $('moon-rise-set-grid').innerHTML = `
+          <div class="neu-inset-box metric-cell"><div class="metric-lbl">🌒 Восход Луны</div><div class="metric-val">${moonRiseStr}</div><div class="metric-sub">Макс. высота: ${moonTimes.maxAltDeg.toFixed(1)}° в ${formatKyivTime(moonTimes.transitMs)}</div></div>
+          <div class="neu-inset-box metric-cell"><div class="metric-lbl">🌘 Закат Луны</div><div class="metric-val">${moonSetStr}</div><div class="metric-sub">Широта: ${loc.lat.toFixed(2)}° • Долгота: ${loc.lon.toFixed(2)}°</div></div>
+          <div class="neu-inset-box metric-cell"><div class="metric-lbl">🌅 Восход Солнца</div><div class="metric-val">${formatKyivTime(sunTimes.riseMs)}</div><div class="metric-sub">Полдень: ${formatKyivTime(sunTimes.transitMs)}</div></div>
+          <div class="neu-inset-box metric-cell"><div class="metric-lbl">🌇 Закат Солнца</div><div class="metric-val">${formatKyivTime(sunTimes.setMs)}</div><div class="metric-sub">Макс. высота: ${sunTimes.maxAltDeg.toFixed(1)}°</div></div>`;
+
+        const nextList = [
+          { icon: '🌑', label: 'Новолуние', ms: findNextPhaseMs(noonMs, 0) },
+          { icon: '🌓', label: 'Первая четверть', ms: findNextPhaseMs(noonMs, 0.25) },
+          { icon: '🌕', label: 'Полнолуние', ms: findNextPhaseMs(noonMs, 0.5) },
+          { icon: '🌗', label: 'Последняя четверть', ms: findNextPhaseMs(noonMs, 0.75) }
+        ].sort((a, b) => (a.ms || 0) - (b.ms || 0));
+
+        $('moon-next-phases-grid').innerHTML = nextList.map((np) => `
+          <div class="neu-inset-box metric-cell"><div class="metric-lbl">${np.icon} ${np.label}</div><div class="metric-val" style="font-size:0.93em;">${formatKyivDateTime(np.ms)}</div></div>`).join('');
+
+        const calDays = parseInt(settings.moonCalendarDays, 10) || 30;
+        $('moon-cal-title').textContent = `ЛУННЫЙ КАЛЕНДАРЬ (${calDays} ДНЕЙ)`;
+        const baseDate = getKyivDateStr();
+        let calHtml = '';
+        for (let i = 0; i < calDays; i++) {
+          const ds = addDaysToDateStr(baseDate, i);
+          const mMs = getKyivMidnightMs(ds);
+          const il = getMoonIllumination(mMs + 12 * 3600000);
+          const ph = getMoonPhaseInfo(il.phase);
+          const mt = scanRiseSet(mMs, loc.lat, loc.lon, getMoonAltitude, 0.133);
+          const hd = formatHumanDay(ds, i);
+          calHtml += `
+            <div class="moon-cal-row ${ds === state.moonDateStr ? 'active' : ''}" data-moon-day="${ds}">
+              <div><div style="font-weight:700; font-size:0.9em;">${hd.sub}</div><div style="font-size:0.79em; color:var(--text-muted);">${hd.title}</div></div>
+              <div>${renderMoonSvg(il.phase, 28)}</div>
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:0.9em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ph.short}</div>
+                <div style="font-size:0.79em; color:var(--accent); font-weight:600;">${Math.round(il.fraction * 100)}% • ${(il.phase * SYNODIC_MONTH).toFixed(0)} л.д.</div>
+              </div>
+              <div class="moon-cal-times"><div>↑ ${mt.riseMs ? formatKyivTime(mt.riseMs) : '—'}</div><div>↓ ${mt.setMs ? formatKyivTime(mt.setMs) : '—'}</div></div>
+            </div>`;
+        }
+        $('moon-calendar-list').innerHTML = calHtml;
+        $('moon-calendar-list').querySelectorAll('[data-moon-day]').forEach((row) => {
+          row.addEventListener('click', () => { state.moonDateStr = row.dataset.moonDay; renderMoonTab(); });
+        });
+      }
+
+      // --- Применение настроек внешнего вида, видимости и сворачивания ---
+      function applyCollapseStates() {
+        const map = {
+          cityPanel: $('card-city-top'),
+          weatherMain: $('card-weather-main-wrap'),
+          forecast: $('forecast-shell'),
+          hourlyChart: $('hourly-chart-box'),
+          moonControls: $('card-moon-controls'),
+          moonHero: $('card-moon-hero'),
+          moonRiseSet: $('card-moon-rise-set'),
+          moonNextPhases: $('card-moon-next-phases'),
+          moonCalendar: $('card-moon-calendar')
+        };
+        Object.keys(map).forEach((key) => {
+          const el = map[key];
+          if (!el) return;
+          const isCol = !!settings.collapsed[key];
+          el.classList.toggle('collapsed-block', isCol);
+          el.querySelectorAll(`[data-collapse="${key}"]`).forEach((btn) => { btn.textContent = isCol ? '▸' : '▾'; });
+        });
+      }
+
+      function applySettingsToDom() {
+        saveSaved('settings_v2', settings);
+        const root = document.documentElement.style;
+        const body = document.body;
+
+        const preset = THEME_PRESETS[settings.themePreset] || THEME_PRESETS.system;
+        if (settings.customColorsEnabled) {
+          root.setProperty('--bg', settings.bgColor);
+          root.setProperty('--surface', settings.surfaceColor);
+          root.setProperty('--surface-alt', settings.surfaceAltColor);
+          root.setProperty('--input-bg', settings.bgColor);
+          root.setProperty('--text', settings.textColor);
+          root.setProperty('--text-muted', settings.mutedColor);
+          root.setProperty('--accent', settings.accentColor);
+          root.setProperty('--border-subtle', 'rgba(128,140,160,0.16)');
+        } else if (settings.themePreset !== 'system' && preset.bg) {
+          root.setProperty('--bg', preset.bg);
+          root.setProperty('--surface', preset.surface);
+          root.setProperty('--surface-alt', preset.surfaceAlt);
+          root.setProperty('--input-bg', preset.inputBg);
+          root.setProperty('--text', preset.text);
+          root.setProperty('--text-muted', preset.muted);
+          root.setProperty('--accent', preset.accent);
+          root.setProperty('--border-subtle', preset.lightMode ? 'rgba(15,23,42,0.1)' : 'rgba(255,255,255,0.07)');
+          root.setProperty('--shadow-light', preset.lightMode ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.055)');
+          root.setProperty('--shadow-dark', preset.lightMode ? 'rgba(15,23,42,0.14)' : 'rgba(0,0,0,0.58)');
+        } else {
+          ['--bg','--surface','--surface-alt','--input-bg','--text','--text-muted','--accent','--border-subtle','--shadow-light','--shadow-dark'].forEach((v) => root.removeProperty(v));
+        }
+
+        body.classList.remove('style-flat', 'style-glass');
+        if (settings.cardStyle === 'flat') body.classList.add('style-flat');
+        if (settings.cardStyle === 'glass') body.classList.add('style-glass');
+
+        const sFactor = (settings.shadowStrength / 100);
+        root.setProperty('--shadow-depth', `${(5 * sFactor).toFixed(1)}px`);
+        root.setProperty('--shadow-blur', `${(12 * sFactor).toFixed(1)}px`);
+        root.setProperty('--radius', `${settings.borderRadius}px`);
+        root.setProperty('--block-gap', `${settings.compactMode ? Math.max(4, settings.blockGap - 5) : settings.blockGap}px`);
+        root.setProperty('--card-padding', `${settings.compactMode ? Math.max(6, settings.cardPadding - 5) : settings.cardPadding}px`);
+        root.setProperty('--app-max-width', `${settings.maxWidth}px`);
+
+        root.setProperty('--widget-opacity', ((settings.widgetOpacity ?? 100) / 100).toFixed(2));
+        root.setProperty('--widget-blur', `${settings.widgetBlur ?? 14}px`);
+
+        const fonts = {
+          system: "'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
+          rounded: "'Nunito', 'Quicksand', 'Segoe UI', system-ui, sans-serif",
+          mono: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+          serif: "Georgia, 'Times New Roman', serif"
+        };
+        root.setProperty('--font-family', fonts[settings.fontFamily] || fonts.system);
+        root.setProperty('--ui-scale', (settings.uiScale / 100).toFixed(2));
+        root.setProperty('--base-font-size', `${settings.baseFontSize}px`);
+        root.setProperty('--temp-font-size', `${settings.tempFontSize}px`);
+        root.setProperty('--clock-font-size', `${settings.clockFontSize}px`);
+        root.setProperty('--heading-font-size', `${settings.headingFontSize}px`);
+        root.setProperty('--icon-scale', (settings.iconScale / 100).toFixed(2));
+        root.setProperty('--temp-weight', settings.boldTemps ? '800' : '500');
+
+        const setDisp = (id, show, displayType = '') => {
+          const el = $(id);
+          if (el) el.style.display = show ? displayType : 'none';
+        };
+        const v = settings.vis;
+        setDisp('main-tabs-nav', v.mainTabs, 'flex');
+        $('btn-floating-settings').style.display = (!v.mainTabs || !v.cityPanel) ? 'inline-flex' : 'none';
+        setDisp('card-city-top', v.cityPanel, 'block');
+        setDisp('city-top-head', v.cityTopHead, 'flex');
+        setDisp('city-tabs-bar', v.favBar, 'flex');
+        setDisp('btn-google-link', v.googleBtn, 'inline-flex');
+        setDisp('btn-toggle-units', v.unitsBtn, 'inline-flex');
+        setDisp('btn-toggle-view-style', v.viewStyleBtn, 'inline-flex');
+
+        setDisp('widget-header-row', v.widgetHeader, 'grid');
+        setDisp('widget-clock-time', v.widgetClock, 'block');
+        setDisp('widget-date-str', v.widgetDate, 'block');
+        setDisp('widget-humidity-str', v.widgetHumidity, 'block');
+        setDisp('widget-details-right', v.widgetDetailsRight, 'flex');
+        setDisp('widget-divider-1', v.widget5Days, 'block');
+        setDisp('widget-5days-strip', v.widget5Days, 'grid');
+        setDisp('widget-extra-strip', v.widgetExtraStrip, 'flex');
+
+        setDisp('hero-badges', v.heroBadges, 'flex');
+        setDisp('hero-metrics', v.heroMetrics, 'grid');
+        setDisp('hero-sun-arc', v.heroSunArc, 'grid');
+
+        if (weatherData) setDisp('forecast-shell', v.forecastBlock, 'flex');
+        setDisp('range-switcher-row', v.rangeSwitcher, 'grid');
+        setDisp('hourly-day-pills', v.hourlyDayPills, 'flex');
+        setDisp('hourly-chart-box', v.hourlyChart, 'block');
+        setDisp('hourly-list-wrap', v.hourlyList, 'flex');
+
+        setDisp('card-moon-controls', v.moonControls, 'flex');
+        setDisp('card-moon-hero', v.moonHero, 'block');
+        setDisp('card-moon-rise-set', v.moonRiseSet, 'block');
+        setDisp('card-moon-next-phases', v.moonNextPhases, 'block');
+        setDisp('card-moon-calendar', v.moonCalendar, 'block');
+
+        applyCollapseStates();
+        updateUnitsButtonLabel();
+      }
+
+      // --- Рендер панели гибких настроек ---
+      function renderSettingsBody() {
+        document.querySelectorAll('.settings-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.stab === state.activeSettingsTab));
+        const box = $('settings-body-content');
+
+        const mkRange = (path, label, sub, min, max, step, unit) => {
+          const val = path.split('.').reduce((o, k) => o[k], settings);
+          return `<div class="set-row">
+            <div class="set-label"><strong>${label}</strong>${sub ? `<span>${sub}</span>` : ''}</div>
+            <div class="set-ctrl">
+              <input type="range" class="w-range" data-spath="${path}" min="${min}" max="${max}" step="${step}" value="${val}"/>
+              <span class="set-range-val" data-sval="${path}">${val}${unit}</span>
+            </div>
+          </div>`;
+        };
+        const mkSwitch = (path, label, sub) => {
+          const val = path.split('.').reduce((o, k) => o[k], settings);
+          return `<div class="set-row">
+            <div class="set-label"><strong>${label}</strong>${sub ? `<span>${sub}</span>` : ''}</div>
+            <input type="checkbox" class="switch-chk" data-spath="${path}" ${val ? 'checked' : ''}/>
+          </div>`;
+        };
+        const mkSelect = (path, label, sub, options) => {
+          const val = path.split('.').reduce((o, k) => o[k], settings);
+          return `<div class="set-row">
+            <div class="set-label"><strong>${label}</strong>${sub ? `<span>${sub}</span>` : ''}</div>
+            <select class="w-select" style="width:auto; min-width:155px;" data-spath="${path}">
+              ${options.map(([ov, ol]) => `<option value="${ov}" ${String(val) === String(ov) ? 'selected' : ''}>${ol}</option>`).join('')}
+            </select>
+          </div>`;
+        };
+        const mkColor = (path, label) => {
+          const val = path.split('.').reduce((o, k) => o[k], settings);
+          return `<div class="set-row"><div class="set-label"><strong>${label}</strong></div><input type="color" class="w-color" data-spath="${path}" value="${val}"/></div>`;
+        };
+
+        if (state.activeSettingsTab === 'appearance') {
+          box.innerHTML = `
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Тема и цвета</div>
+              ${mkSelect('themePreset', 'Пресет темы', 'Готовые цветовые схемы', Object.entries(THEME_PRESETS).map(([k, v]) => [k, v.label]))}
+              ${mkSwitch('customColorsEnabled', 'Своя палитра цветов', 'Переопределить фон, карточки и акцент')}
+              <div id="custom-colors-wrap" style="display:${settings.customColorsEnabled ? 'flex' : 'none'}; flex-direction:column; gap:8px; padding-top:4px;">
+                ${mkColor('bgColor', 'Цвет фона страницы')}
+                ${mkColor('surfaceColor', 'Цвет карточек')}
+                ${mkColor('surfaceAltColor', 'Цвет вложенных строк')}
+                ${mkColor('textColor', 'Основной текст')}
+                ${mkColor('mutedColor', 'Второстепенный текст')}
+                ${mkColor('accentColor', 'Акцентный цвет')}
+              </div>
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Виджет: темы и прозрачность</div>
+              ${mkSelect('widgetBg', 'Тема виджета погоды', 'Фон и атмосфера карточки', Object.entries(WIDGET_THEMES))}
+              ${mkRange('widgetOpacity', 'Прозрачность фона виджета', 'Текст и иконки остаются чёткими', 15, 100, 5, '%')}
+              ${mkRange('widgetBlur', 'Размытие под виджетом', 'Эффект матового стекла', 0, 24, 2, 'px')}
+              ${mkSwitch('vis.widgetAtmosphere', 'Реалистичная погода на фоне', 'Звёзды, дождь, снег, солнце, туман, гроза')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Геометрия и стиль карточек</div>
+              ${mkSelect('cardStyle', 'Стиль поверхности', 'Тени или стекло', [['neu', 'Неоморфизм (тени)'], ['flat', 'Плоский с рамкой'], ['glass', 'Полупрозрачное стекло']])}
+              ${mkRange('shadowStrength', 'Глубина теней', '', 0, 150, 10, '%')}
+              ${mkRange('borderRadius', 'Скругление углов', '', 0, 26, 1, 'px')}
+              ${mkRange('blockGap', 'Отступ между блоками', '', 4, 24, 1, 'px')}
+              ${mkRange('cardPadding', 'Внутренний отступ карточек', '', 6, 24, 1, 'px')}
+              ${mkRange('maxWidth', 'Ширина контейнера', '', 420, 1200, 20, 'px')}
+              ${mkSwitch('compactMode', 'Компактный режим', 'Уменьшенные отступы для экономии места')}
+            </div>`;
+        } else if (state.activeSettingsTab === 'typography') {
+          box.innerHTML = `
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Размеры иконок</div>
+              ${mkRange('widgetIconSize', 'Главная иконка виджета', 'Центральная иконка погоды', 48, 120, 2, 'px')}
+              ${mkRange('widgetMiniIconSize', 'Мини-иконки 5 дней на виджете', 'Нижняя полоса прогноза', 28, 64, 2, 'px')}
+              ${mkRange('iconScale', 'Масштаб остальных иконок', 'Подробный вид, списки и Луна', 70, 150, 5, '%')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Шрифты и масштаб текста</div>
+              ${mkSelect('fontFamily', 'Семейство шрифта', '', [['system', 'Системный (Segoe/Roboto)'], ['rounded', 'Округлый'], ['mono', 'Моноширинный (цифры)'], ['serif', 'С засечками (Serif)']])}
+              ${mkRange('uiScale', 'Общий масштаб интерфейса', 'Пропорционально меняет всё', 80, 130, 2, '%')}
+              ${mkRange('baseFontSize', 'Базовый размер текста', '', 11, 20, 1, 'px')}
+              ${mkRange('headingFontSize', 'Размер заголовков блоков', '', 10, 18, 1, 'px')}
+              ${mkRange('tempFontSize', 'Размер температуры', 'Главная цифра °C/°F', 22, 68, 2, 'px')}
+              ${mkRange('clockFontSize', 'Размер часов в виджете', '', 24, 68, 2, 'px')}
+              ${mkSwitch('boldTemps', 'Жирное начертание температур', '')}
+            </div>`;
+        } else if (state.activeSettingsTab === 'blocks') {
+          box.innerHTML = `
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Основные панели</div>
+              ${mkSwitch('vis.mainTabs', 'Верхняя панель вкладок (Погода/Луна)', 'При скрытии останется плавающая кнопка ⚙')}
+              ${mkSwitch('vis.cityPanel', 'Панель выбора города и кнопок', '')}
+              ${mkSwitch('vis.cityTopHead', 'Заголовок сворачивания у панели города', '')}
+              ${mkSwitch('vis.favBar', 'Панель вкладок выбранных городов', '')}
+              ${mkSwitch('vis.viewStyleBtn', 'Кнопка переключения Виджет/Подробно', '')}
+              ${mkSwitch('vis.unitsBtn', 'Кнопка быстрого переключения единиц', '')}
+              ${mkSwitch('vis.googleBtn', 'Ссылка Google Погода ↗', '')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Карточка текущей погоды / Виджет</div>
+              ${mkSwitch('vis.weatherMainCard', 'Главный блок текущей погоды', '')}
+              ${mkSwitch('vis.widgetHeader', 'Виджет: верхняя шапка', '')}
+              ${mkSwitch('vis.widgetDate', 'Виджет: дата', '')}
+              ${mkSwitch('vis.widgetClock', 'Виджет: большие часы', '')}
+              ${mkSwitch('vis.widgetHumidity', 'Виджет: влажность', '')}
+              ${mkSwitch('vis.widgetDetailsRight', 'Виджет: правая колонка (ощущается/ветер/давление)', '')}
+              ${mkSwitch('vis.widget5Days', 'Виджет: мини-прогноз на 5 дней', '')}
+              ${mkSwitch('vis.widgetExtraStrip', 'Виджет: нижняя строка (осадки/туман/солнце)', '')}
+              ${mkSwitch('vis.heroBadges', 'Подробный вид: бейджи предупреждений', '')}
+              ${mkSwitch('vis.heroMetrics', 'Подробный вид: сетка метрик', '')}
+              ${mkSwitch('vis.heroSunArc', 'Подробный вид: дуга восхода/заката Солнца', '')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Отдельные метрики (Подробный вид)</div>
+              ${mkSwitch('metricsVis.wind', 'Ветер и порывы', '')}
+              ${mkSwitch('metricsVis.humidity', 'Влажность и точка росы', '')}
+              ${mkSwitch('metricsVis.pressure', 'Атмосферное давление', '')}
+              ${mkSwitch('metricsVis.fog', 'Туман и видимость', '')}
+              ${mkSwitch('metricsVis.clouds', 'Облачность', '')}
+              ${mkSwitch('metricsVis.uv', 'УФ-индекс', '')}
+              ${mkSwitch('metricsVis.daylight', 'Световой день', '')}
+              ${mkSwitch('metricsVis.aqi', 'Качество воздуха (AQI)', '')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Прогноз и Луна</div>
+              ${mkSwitch('vis.forecastBlock', 'Блок прогноза (Почасовая / 5 / 10 дней)', '')}
+              ${mkSwitch('vis.rangeSwitcher', 'Переключатель Почасовая / 5 / 10 дней', '')}
+              ${mkSwitch('vis.hourlyDayPills', 'Кнопки выбора дня в почасовой', '')}
+              ${mkSwitch('vis.hourlyChart', 'График температуры и осадков', '')}
+              ${mkSwitch('vis.hourlyList', 'Список почасового прогноза', '')}
+              ${mkSwitch('vis.moonControls', 'Луна: выбор области и даты', '')}
+              ${mkSwitch('vis.moonHero', 'Луна: главная фаза и диск', '')}
+              ${mkSwitch('vis.moonRiseSet', 'Луна: восход и закат', '')}
+              ${mkSwitch('vis.moonNextPhases', 'Луна: ближайшие ключевые фазы', '')}
+              ${mkSwitch('vis.moonCalendar', 'Луна: лунный календарь', '')}
+            </div>`;
+        } else {
+          box.innerHTML = `
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Единицы измерения и время</div>
+              ${mkSelect('tempUnit', 'Температура', '', [['C', 'Цельсий (°C)'], ['F', 'Фаренгейт (°F)']])}
+              ${mkSelect('windUnit', 'Скорость ветра', '', [['ms', 'м/с'], ['kmh', 'км/ч'], ['kn', 'Узлы (kn)']])}
+              ${mkSelect('pressureUnit', 'Давление', '', [['hpa', 'Гектопаскали (гПа)'], ['mm', 'мм рт.ст.']])}
+              ${mkSelect('timeFormat', 'Формат времени', '', [['24h', '24-часовой'], ['12h', '12-часовой (AM/PM)']])}
+              ${mkSwitch('showSeconds', 'Показывать секунды в часах виджета', 'Обновление каждую секунду')}
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Поведение прогноза и Луны</div>
+              ${mkSelect('hourlyCount', 'Часов в сводке «С текущего часа»', '', [['12', '12 часов'], ['24', '24 часа'], ['48', '48 часов']])}
+              ${mkSwitch('hourlyAutoExpand', 'Автоматически раскрывать детали часов', '')}
+              ${mkSelect('moonCalendarDays', 'Дней в лунном календаре', '', [['14', '14 дней'], ['30', '30 дней']])}
+              ${mkSwitch('moonAutoSyncCity', 'Автосинхронизация Луны с городом погоды', 'При смене города погоды обновлять координаты Луны')}
+            </div>
+            <div class="neu-inset-box set-group" style="display:${window.AndroidWidget ? 'flex' : 'none'};">
+              <div class="set-group-title">Виджет рабочего стола Android</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="w-btn primary" id="btn-set-pin-widget">📌 На рабочий стол</button>
+                <button type="button" class="w-btn" id="btn-set-refresh-widget">↻ Обновить виджет</button>
+              </div>
+            </div>
+            <div class="neu-inset-box set-group">
+              <div class="set-group-title">Резервная копия (JSON)</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="w-btn" id="btn-export-json">📤 Сохранить / Копировать JSON</button>
+                <button type="button" class="w-btn" id="btn-import-json">📥 Импорт JSON</button>
+              </div>
+              <textarea id="txt-settings-json" class="w-input" rows="3" placeholder="Вставьте JSON настроек для импорта или нажмите Сохранить..."></textarea>
+            </div>`;
+        }
+
+        box.querySelectorAll('[data-spath]').forEach((el) => {
+          const evName = el.type === 'range' || el.type === 'color' ? 'input' : 'change';
+          el.addEventListener(evName, () => {
+            const path = el.dataset.spath.split('.');
+            let obj = settings;
+            for (let i = 0; i < path.length - 1; i++) obj = obj[path[i]];
+            const key = path[path.length - 1];
+
+            let val;
+            if (el.type === 'checkbox') val = el.checked;
+            else if (el.type === 'range') val = parseFloat(el.value);
+            else val = el.value;
+
+            obj[key] = val;
+            const lbl = box.querySelector(`[data-sval="${el.dataset.spath}"]`);
+            if (lbl) lbl.textContent = val + (lbl.textContent.replace(/[\d.-]/g, '') || '');
+
+            if (el.dataset.spath === 'customColorsEnabled' && $('custom-colors-wrap')) {
+              $('custom-colors-wrap').style.display = val ? 'flex' : 'none';
+            }
+            if (el.dataset.spath === 'moonAutoSyncCity' && val) {
+              state.moonCoordMode = 'city';
+              saveSaved('moonCoordMode', 'city');
+            }
+
+            applySettingsToDom();
+            if (weatherData) renderAllWeather();
+            if (state.activeMainTab === 'moon') renderMoonTab();
+          });
+        });
+
+        const pinSetBtn = $('btn-set-pin-widget');
+        if (pinSetBtn && window.AndroidWidget) {
+          pinSetBtn.addEventListener('click', () => window.AndroidWidget.pinWidget());
+        }
+        const refSetBtn = $('btn-set-refresh-widget');
+        if (refSetBtn && window.AndroidWidget) {
+          refSetBtn.addEventListener('click', () => window.AndroidWidget.refreshWidget());
+        }
+        const expBtn = $('btn-export-json');
+        const impBtn = $('btn-import-json');
+        if (expBtn) expBtn.addEventListener('click', () => {
+          const jsonStr = JSON.stringify(settings, null, 2);
+          $('txt-settings-json').value = jsonStr;
+          if (window.AndroidExporter && typeof window.AndroidExporter.saveToDownloads === 'function') {
+            window.AndroidExporter.saveToDownloads('gpogoda-settings.json', jsonStr);
+          }
+          if (navigator.clipboard) navigator.clipboard.writeText(jsonStr).catch(() => {});
+        });
+        if (impBtn) impBtn.addEventListener('click', () => {
+          try {
+            const parsed = JSON.parse($('txt-settings-json').value);
+            settings = mergeDeep(DEFAULT_SETTINGS, parsed);
+            applySettingsToDom();
+            renderSettingsBody();
+            if (weatherData) renderAllWeather();
+            renderMoonTab();
+          } catch (e) { alert('Некорректный JSON настроек!'); }
+        });
+      }
+
+      function switchMainTab(tab) {
+        state.activeMainTab = tab;
+        saveSaved('activeMainTab', tab);
+        document.querySelectorAll('.main-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.mainTab === tab));
+        $('view-weather').classList.toggle('active', tab === 'weather');
+        $('view-moon').classList.toggle('active', tab === 'moon');
+        if (tab === 'moon') renderMoonTab();
+      }
+
+      function updateUnitsButtonLabel() {
+        const wMap = { ms: 'м/с', kmh: 'км/ч', kn: 'узл' };
+        const pMap = { hpa: 'гПа', mm: 'мм' };
+        $('btn-toggle-units').textContent = `°${settings.tempUnit} • ${wMap[settings.windUnit] || 'м/с'} • ${pMap[settings.pressureUnit] || 'гПа'}`;
+      }
+
+      function openCityModal() {
+        $('inp-city-search').value = '';
+        $('city-search-hint').textContent = 'Популярные города Украины (можно выбрать несколько во вкладки):';
+        renderCityList(PRESET_CITIES);
+        $('city-modal').classList.add('open');
+        setTimeout(() => $('inp-city-search').focus(), 60);
+      }
+
+      function openSettingsModal() {
+        renderSettingsBody();
+        $('settings-modal').classList.add('open');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.main-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchMainTab(btn.dataset.mainTab));
+        });
+
+        document.querySelectorAll('[data-collapse]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const key = btn.dataset.collapse;
+            settings.collapsed[key] = !settings.collapsed[key];
+            saveSaved('settings_v2', settings);
+            applyCollapseStates();
+          });
+        });
+
+        document.querySelectorAll('.range-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.range = btn.dataset.range;
+            saveSaved('range', state.range);
+            if (state.viewStyle === 'widget') renderWidgetCard();
+            renderRangeViews();
+          });
+        });
+
+        $('btn-toggle-view-style').addEventListener('click', () => {
+          state.viewStyle = state.viewStyle === 'widget' ? 'standard' : 'widget';
+          saveSaved('viewStyle', state.viewStyle);
+          renderAllWeather();
+        });
+
+        $('btn-widget-bg').addEventListener('click', () => {
+          const order = Object.keys(WIDGET_THEMES);
+          settings.widgetBg = order[(order.indexOf(settings.widgetBg) + 1) % order.length];
+          saveSaved('settings_v2', settings);
+          if (weatherData) renderWidgetCard();
+        });
+
+        const pinBtn = $('btn-pin-widget');
+        if (pinBtn && window.AndroidWidget) {
+          pinBtn.style.display = 'inline-block';
+          pinBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.AndroidWidget.pinWidget();
+          });
+        }
+        $('widget-city-title').addEventListener('click', openCityModal);
+        $('btn-open-city-modal').addEventListener('click', openCityModal);
+        $('btn-refresh-weather').addEventListener('click', () => fetchWeather(true));
+
+        $('btn-toggle-units').addEventListener('click', () => {
+          if (settings.windUnit === 'ms' && settings.pressureUnit === 'hpa') settings.pressureUnit = 'mm';
+          else if (settings.windUnit === 'ms' && settings.pressureUnit === 'mm') { settings.windUnit = 'kmh'; settings.pressureUnit = 'hpa'; }
+          else { settings.windUnit = 'ms'; settings.pressureUnit = 'hpa'; }
+          saveSaved('settings_v2', settings);
+          updateUnitsButtonLabel();
+          renderCityTabs();
+          renderAllWeather();
+        });
+
+        $('btn-open-settings').addEventListener('click', openSettingsModal);
+        $('btn-open-settings-top').addEventListener('click', openSettingsModal);
+        $('btn-floating-settings').addEventListener('click', openSettingsModal);
+        $('btn-close-settings-modal').addEventListener('click', () => $('settings-modal').classList.remove('open'));
+        $('settings-modal').addEventListener('click', (e) => { if (e.target === $('settings-modal')) $('settings-modal').classList.remove('open'); });
+        $('btn-settings-reset').addEventListener('click', () => {
+          settings = deepClone(DEFAULT_SETTINGS);
+          applySettingsToDom();
+          renderSettingsBody();
+          if (weatherData) renderAllWeather();
+          renderMoonTab();
+        });
+
+        document.querySelectorAll('.settings-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => { state.activeSettingsTab = btn.dataset.stab; renderSettingsBody(); });
+        });
+
+        $('btn-close-city-modal').addEventListener('click', () => $('city-modal').classList.remove('open'));
+        $('city-modal').addEventListener('click', (e) => { if (e.target === $('city-modal')) $('city-modal').classList.remove('open'); });
+
+        let searchTimer = null;
+        $('inp-city-search').addEventListener('input', (e) => {
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(() => searchUkrainianCities(e.target.value), 350);
+        });
+        $('inp-city-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchUkrainianCities($('inp-city-search').value); });
+        $('btn-city-search-go').addEventListener('click', () => searchUkrainianCities($('inp-city-search').value));
+
+        const onOblastPick = (e) => {
+          state.moonOblastId = e.target.value;
+          state.moonCoordMode = 'oblast';
+          settings.moonAutoSyncCity = false;
+          saveSaved('moonOblastId', state.moonOblastId);
+          saveSaved('moonCoordMode', 'oblast');
+          saveSaved('settings_v2', settings);
+          $('custom-coords-box').classList.remove('open');
+          renderMoonTab();
+        };
+        $('moon-oblast-select').addEventListener('change', onOblastPick);
+
+        $('btn-moon-sync-city').addEventListener('click', () => {
+          state.moonCoordMode = 'city';
+          saveSaved('moonCoordMode', 'city');
+          $('custom-coords-box').classList.remove('open');
+          renderMoonTab();
+        });
+
+        $('btn-toggle-custom-coords').addEventListener('click', () => {
+          const box = $('custom-coords-box');
+          box.classList.toggle('open');
+          if (box.classList.contains('open')) {
+            const loc = getActiveMoonLocation();
+            $('inp-moon-lat').value = loc.lat.toFixed(4);
+            $('inp-moon-lon').value = loc.lon.toFixed(4);
+          }
+        });
+
+        $('btn-apply-moon-coords').addEventListener('click', () => {
+          const lat = parseFloat($('inp-moon-lat').value);
+          const lon = parseFloat($('inp-moon-lon').value);
+          if (isNaN(lat) || isNaN(lon) || lat < 44 || lat > 53 || lon < 21 || lon > 41) {
+            alert('Введите координаты в пределах Украины: широта 44..53, долгота 21..41');
+            return;
+          }
+          state.moonCustomCoords = { lat, lon };
+          state.moonCoordMode = 'custom';
+          settings.moonAutoSyncCity = false;
+          saveSaved('moonCustomCoords', state.moonCustomCoords);
+          saveSaved('moonCoordMode', 'custom');
+          saveSaved('settings_v2', settings);
+          renderMoonTab();
+        });
+
+        $('inp-moon-date').addEventListener('change', (e) => { if (e.target.value) { state.moonDateStr = e.target.value; renderMoonTab(); } });
+        $('btn-moon-today').addEventListener('click', () => { state.moonDateStr = getKyivDateStr(); renderMoonTab(); });
+        $('btn-moon-prev-day').addEventListener('click', () => { state.moonDateStr = addDaysToDateStr(state.moonDateStr, -1); renderMoonTab(); });
+        $('btn-moon-next-day').addEventListener('click', () => { state.moonDateStr = addDaysToDateStr(state.moonDateStr, 1); renderMoonTab(); });
+      }
+
+      initMoonOblastSelect();
+      applySettingsToDom();
+      applyViewStyleVisibility();
+      renderCityTabs();
+      bindEvents();
+      switchMainTab(state.activeMainTab);
+      fetchWeather(false);
+      renderMoonTab();
+
+      setInterval(() => {
+        if (state.viewStyle === 'widget' && weatherData && settings.vis.weatherMainCard) updateWidgetClock();
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>

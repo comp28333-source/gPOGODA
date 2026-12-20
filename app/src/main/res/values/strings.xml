@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">gPOGODA</string>
+    <string name="widget_name">gPOGODA • Погода UA</string>
+    <string name="widget_desc">Виджет погоды в Украине с часами и прогнозом на 5 дней</string>
+</resources>
