@@ -9,6 +9,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Environment
 import android.os.Message
 import android.provider.MediaStore
@@ -42,6 +44,8 @@ import java.io.File
 class MainActivity : FragmentActivity() {
 
     private var webViewRef: WebView? = null
+    private val widgetDebounceHandler = Handler(Looper.getMainLooper())
+    private var pendingWidgetRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -216,11 +220,15 @@ class MainActivity : FragmentActivity() {
         @JavascriptInterface
         fun setState(key: String, jsonValue: String) {
             AppStorage.setRawState(applicationContext, key, jsonValue)
-            if (key == "city" || key == "settings_v2") {
-                WeatherWidgetProvider.triggerUpdate(
-                    applicationContext,
-                    fetchNetwork = (key == "city")
-                )
+            if (key == "city") {
+                WeatherWidgetProvider.triggerUpdate(applicationContext, fetchNetwork = true)
+            } else if (key == "settings_v2") {
+                pendingWidgetRunnable?.let { widgetDebounceHandler.removeCallbacks(it) }
+                val r = Runnable {
+                    WeatherWidgetProvider.triggerUpdate(applicationContext, fetchNetwork = false)
+                }
+                pendingWidgetRunnable = r
+                widgetDebounceHandler.postDelayed(r, 120L)
             }
         }
 

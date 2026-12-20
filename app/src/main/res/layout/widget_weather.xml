@@ -1,269 +1,285 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_stars"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <!-- Шапка виджета -->
-    <LinearLayout
-        android:id="@+id/w_header_bar"
+    <ImageView
+        android:id="@+id/w_bg_image"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/widget_header_bar"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="12dp"
-        android:paddingTop="6dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="6dp">
+        android:layout_height="match_parent"
+        android:contentDescription="Фон виджета"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg_stars" />
 
-        <ImageButton
-            android:id="@+id/w_btn_refresh"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:background="@android:color/transparent"
-            android:contentDescription="Обновить"
-            android:padding="2dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_w_refresh" />
-
-        <TextView
-            android:id="@+id/w_city_name"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="Киев"
-            android:textColor="#F8FAFC"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/w_head_minmax"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="--/--°C"
-            android:textColor="#E2E8F0"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Основное тело виджета -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="12dp"
-        android:paddingTop="6dp"
-        android:paddingRight="12dp"
-        android:paddingBottom="4dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <!-- Левая колонка: дата, часы, влажность -->
+        <!-- Шапка виджета -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:id="@+id/w_header_bar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1.12"
-            android:orientation="vertical">
+            android:background="@drawable/widget_header_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingTop="8dp"
+            android:paddingRight="14dp"
+            android:paddingBottom="8dp">
+
+            <ImageButton
+                android:id="@+id/w_btn_refresh"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="Обновить"
+                android:padding="2dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_w_refresh" />
 
             <TextView
-                android:id="@+id/w_date_str"
-                android:layout_width="wrap_content"
+                android:id="@+id/w_city_name"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center"
                 android:maxLines="1"
-                android:text="---"
-                android:textColor="#CBD5E1"
-                android:textSize="11sp" />
-
-            <TextClock
-                android:id="@+id/w_clock"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:format12Hour="h:mm a"
-                android:format24Hour="HH:mm"
-                android:textColor="#F8FAFC"
-                android:textSize="30sp"
-                android:textStyle="normal"
-                android:timeZone="Europe/Kyiv" />
-
-            <TextView
-                android:id="@+id/w_humidity"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="Влажность: --%"
-                android:textColor="#CBD5E1"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <!-- Центр: большая иконка и текущая температура -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingLeft="6dp"
-            android:paddingRight="6dp">
-
-            <ImageView
-                android:id="@+id/w_main_icon"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:contentDescription="Погода"
-                android:src="@drawable/ic_w_partly" />
-
-            <TextView
-                android:id="@+id/w_cur_temp"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="--°C"
+                android:text="Киев"
                 android:textColor="#F8FAFC"
                 android:textSize="18sp"
                 android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Правая колонка: состояние, ощущается, давление, ветер -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.08"
-            android:gravity="end"
-            android:orientation="vertical">
 
             <TextView
-                android:id="@+id/w_cond"
+                android:id="@+id/w_head_minmax"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:gravity="end"
-                android:maxLines="1"
-                android:text="--"
-                android:textColor="#F8FAFC"
-                android:textSize="13sp"
+                android:text="--/--°C"
+                android:textColor="#E2E8F0"
+                android:textSize="15sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/w_feels"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="Ощущается: --°"
-                android:textColor="#CBD5E1"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/w_pressure"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="Давление: --"
-                android:textColor="#CBD5E1"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/w_wind"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="Ветер: --"
-                android:textColor="#CBD5E1"
-                android:textSize="11sp" />
         </LinearLayout>
+
+        <!-- Основное тело виджета -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingTop="6dp"
+            android:paddingRight="14dp"
+            android:paddingBottom="6dp">
+
+            <!-- Левая колонка: дата, часы, влажность -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.08"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/w_date_str"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="---"
+                    android:textColor="#CBD5E1"
+                    android:textSize="14sp" />
+
+                <TextClock
+                    android:id="@+id/w_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="h:mm a"
+                    android:format24Hour="HH:mm"
+                    android:textColor="#F8FAFC"
+                    android:textSize="44sp"
+                    android:textStyle="normal"
+                    android:timeZone="Europe/Kyiv" />
+
+                <TextView
+                    android:id="@+id/w_humidity"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Влажность: --%"
+                    android:textColor="#CBD5E1"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Центр: большая иконка и текущая температура -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp">
+
+                <ImageView
+                    android:id="@+id/w_main_icon"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="Погода"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_w_partly" />
+
+                <TextView
+                    android:id="@+id/w_cur_temp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="--°C"
+                    android:textColor="#F8FAFC"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Правая колонка: состояние, ощущается, давление, ветер -->
+            <LinearLayout
+                android:id="@+id/w_details_right"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.08"
+                android:gravity="end"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/w_cond"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:gravity="end"
+                    android:maxLines="2"
+                    android:text="--"
+                    android:textColor="#F8FAFC"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/w_feels"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Ощущается: --°"
+                    android:textColor="#CBD5E1"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/w_pressure"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Давление: --"
+                    android:textColor="#CBD5E1"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/w_wind"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="Ветер: --"
+                    android:textColor="#CBD5E1"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Разделитель -->
+        <TextView
+            android:id="@+id/w_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginLeft="14dp"
+            android:layout_marginRight="14dp"
+            android:background="#33FFFFFF" />
+
+        <!-- Полоса 5 дней -->
+        <LinearLayout
+            android:id="@+id/w_5days_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="8dp"
+            android:paddingTop="6dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="6dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView android:id="@+id/w_d0_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="13sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/w_d0_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/ic_w_partly" />
+                <TextView android:id="@+id/w_d0_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView android:id="@+id/w_d1_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="13sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/w_d1_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/ic_w_partly" />
+                <TextView android:id="@+id/w_d1_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView android:id="@+id/w_d2_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="13sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/w_d2_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/ic_w_partly" />
+                <TextView android:id="@+id/w_d2_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView android:id="@+id/w_d3_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="13sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/w_d3_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/ic_w_partly" />
+                <TextView android:id="@+id/w_d3_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+                <TextView android:id="@+id/w_d4_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="13sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/w_d4_icon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/ic_w_partly" />
+                <TextView android:id="@+id/w_d4_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Нижняя строка -->
+        <TextView
+            android:id="@+id/w_extra_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="8dp"
+            android:text="💧 Осадки: --% • 🌅 --:-- • 🌇 --:--"
+            android:textColor="#CBD5E1"
+            android:textSize="13sp" />
     </LinearLayout>
-
-    <!-- Разделитель -->
-    <TextView
-        android:id="@+id/w_divider"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginLeft="12dp"
-        android:layout_marginRight="12dp"
-        android:background="#33FFFFFF" />
-
-    <!-- Полоса 5 дней -->
-    <LinearLayout
-        android:id="@+id/w_5days_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingLeft="6dp"
-        android:paddingTop="5dp"
-        android:paddingRight="6dp"
-        android:paddingBottom="6dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/w_d0_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-            <ImageView android:id="@+id/w_d0_icon" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_w_partly" />
-            <TextView android:id="@+id/w_d0_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="10sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/w_d1_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-            <ImageView android:id="@+id/w_d1_icon" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_w_partly" />
-            <TextView android:id="@+id/w_d1_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="10sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/w_d2_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-            <ImageView android:id="@+id/w_d2_icon" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_w_partly" />
-            <TextView android:id="@+id/w_d2_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="10sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/w_d3_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-            <ImageView android:id="@+id/w_d3_icon" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_w_partly" />
-            <TextView android:id="@+id/w_d3_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="10sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical">
-            <TextView android:id="@+id/w_d4_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#F8FAFC" android:textSize="10sp" android:textStyle="bold" />
-            <ImageView android:id="@+id/w_d4_icon" android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_w_partly" />
-            <TextView android:id="@+id/w_d4_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--/--" android:textColor="#E2E8F0" android:textSize="10sp" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Нижняя строка -->
-    <TextView
-        android:id="@+id/w_extra_line"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:gravity="center"
-        android:maxLines="1"
-        android:paddingLeft="10dp"
-        android:paddingRight="10dp"
-        android:paddingBottom="6dp"
-        android:text="💧 Осадки: --% • 🌅 --:-- • 🌇 --:--"
-        android:textColor="#CBD5E1"
-        android:textSize="10sp" />
-</LinearLayout>
+</FrameLayout>

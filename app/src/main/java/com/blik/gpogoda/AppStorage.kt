@@ -45,10 +45,23 @@ object AppStorage {
                 val vis = obj.optJSONObject("vis")
                 return WidgetSettings(
                     widgetBg = obj.optString("widgetBg", "stars"),
+                    widgetOpacity = obj.optInt("widgetOpacity", 100),
+                    widgetIconSize = obj.optInt("widgetIconSize", 78),
+                    widgetMiniIconSize = obj.optInt("widgetMiniIconSize", 44),
+                    uiScale = obj.optInt("uiScale", 100),
+                    androidWidgetScale = obj.optInt("androidWidgetScale", 125),
+                    baseFontSize = obj.optInt("baseFontSize", 14),
+                    tempFontSize = obj.optInt("tempFontSize", 46),
+                    clockFontSize = obj.optInt("clockFontSize", 46),
                     tempUnit = obj.optString("tempUnit", "C"),
                     windUnit = obj.optString("windUnit", "ms"),
                     pressureUnit = obj.optString("pressureUnit", "hpa"),
                     timeFormat = obj.optString("timeFormat", "24h"),
+                    showHeader = vis?.optBoolean("widgetHeader", true) ?: true,
+                    showDate = vis?.optBoolean("widgetDate", true) ?: true,
+                    showClock = vis?.optBoolean("widgetClock", true) ?: true,
+                    showHumidity = vis?.optBoolean("widgetHumidity", true) ?: true,
+                    showDetailsRight = vis?.optBoolean("widgetDetailsRight", true) ?: true,
                     show5Days = vis?.optBoolean("widget5Days", true) ?: true,
                     showExtra = vis?.optBoolean("widgetExtraStrip", true) ?: true
                 )
@@ -76,10 +89,23 @@ data class CityInfo(
 
 data class WidgetSettings(
     val widgetBg: String = "stars",
+    val widgetOpacity: Int = 100,
+    val widgetIconSize: Int = 78,
+    val widgetMiniIconSize: Int = 44,
+    val uiScale: Int = 100,
+    val androidWidgetScale: Int = 125,
+    val baseFontSize: Int = 14,
+    val tempFontSize: Int = 46,
+    val clockFontSize: Int = 46,
     val tempUnit: String = "C",
     val windUnit: String = "ms",
     val pressureUnit: String = "hpa",
     val timeFormat: String = "24h",
+    val showHeader: Boolean = true,
+    val showDate: Boolean = true,
+    val showClock: Boolean = true,
+    val showHumidity: Boolean = true,
+    val showDetailsRight: Boolean = true,
     val show5Days: Boolean = true,
     val showExtra: Boolean = true
 )

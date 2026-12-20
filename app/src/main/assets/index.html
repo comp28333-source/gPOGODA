@@ -1563,6 +1563,7 @@
         widgetBg: 'stars',
         widgetOpacity: 100,
         widgetBlur: 14,
+        androidWidgetScale: 125,
         widgetIconSize: 78,
         widgetMiniIconSize: 44,
         fontFamily: 'system',
@@ -3101,6 +3102,7 @@
               ${mkSelect('widgetBg', 'Тема виджета погоды', 'Фон и атмосфера карточки', Object.entries(WIDGET_THEMES))}
               ${mkRange('widgetOpacity', 'Прозрачность фона виджета', 'Текст и иконки остаются чёткими', 15, 100, 5, '%')}
               ${mkRange('widgetBlur', 'Размытие под виджетом', 'Эффект матового стекла', 0, 24, 2, 'px')}
+              ${mkRange('androidWidgetScale', 'Масштаб виджета рабочего стола', 'Размер текста и иконок на экране Android', 70, 200, 5, '%')}
               ${mkSwitch('vis.widgetAtmosphere', 'Реалистичная погода на фоне', 'Звёзды, дождь, снег, солнце, туман, гроза')}
             </div>
             <div class="neu-inset-box set-group">
@@ -3117,18 +3119,18 @@
           box.innerHTML = `
             <div class="neu-inset-box set-group">
               <div class="set-group-title">Размеры иконок</div>
-              ${mkRange('widgetIconSize', 'Главная иконка виджета', 'Центральная иконка погоды', 48, 120, 2, 'px')}
-              ${mkRange('widgetMiniIconSize', 'Мини-иконки 5 дней на виджете', 'Нижняя полоса прогноза', 28, 64, 2, 'px')}
+              ${mkRange('widgetIconSize', 'Главная иконка виджета', 'Центральная иконка погоды', 48, 160, 2, 'px')}
+              ${mkRange('widgetMiniIconSize', 'Мини-иконки 5 дней на виджете', 'Нижняя полоса прогноза', 28, 92, 2, 'px')}
               ${mkRange('iconScale', 'Масштаб остальных иконок', 'Подробный вид, списки и Луна', 70, 150, 5, '%')}
             </div>
             <div class="neu-inset-box set-group">
               <div class="set-group-title">Шрифты и масштаб текста</div>
               ${mkSelect('fontFamily', 'Семейство шрифта', '', [['system', 'Системный (Segoe/Roboto)'], ['rounded', 'Округлый'], ['mono', 'Моноширинный (цифры)'], ['serif', 'С засечками (Serif)']])}
               ${mkRange('uiScale', 'Общий масштаб интерфейса', 'Пропорционально меняет всё', 80, 130, 2, '%')}
-              ${mkRange('baseFontSize', 'Базовый размер текста', '', 11, 20, 1, 'px')}
+              ${mkRange('baseFontSize', 'Базовый размер текста', '', 11, 26, 1, 'px')}
               ${mkRange('headingFontSize', 'Размер заголовков блоков', '', 10, 18, 1, 'px')}
-              ${mkRange('tempFontSize', 'Размер температуры', 'Главная цифра °C/°F', 22, 68, 2, 'px')}
-              ${mkRange('clockFontSize', 'Размер часов в виджете', '', 24, 68, 2, 'px')}
+              ${mkRange('tempFontSize', 'Размер температуры', 'Главная цифра °C/°F', 22, 84, 2, 'px')}
+              ${mkRange('clockFontSize', 'Размер часов в виджете', '', 24, 88, 2, 'px')}
               ${mkSwitch('boldTemps', 'Жирное начертание температур', '')}
             </div>`;
         } else if (state.activeSettingsTab === 'blocks') {
