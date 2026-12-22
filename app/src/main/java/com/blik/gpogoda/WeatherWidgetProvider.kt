@@ -102,10 +102,10 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             dpWidth: Float,
             dpHeight: Float
         ): Bitmap {
-            return if (style == "realistic3d") {
-                RealisticWeatherDrawer.drawIconBitmap(context, code, isDay, dpWidth, dpHeight)
-            } else {
-                drawableToBitmap(context, WeatherRepository.wmoIconRes(code, isDay), dpWidth, dpHeight)
+            return when (style) {
+                "sculpt3d" -> SculptedWeatherDrawer.drawIconBitmap(context, code, isDay, dpWidth, dpHeight)
+                "realistic3d" -> RealisticWeatherDrawer.drawIconBitmap(context, code, isDay, dpWidth, dpHeight)
+                else -> drawableToBitmap(context, WeatherRepository.wmoIconRes(code, isDay), dpWidth, dpHeight)
             }
         }
 

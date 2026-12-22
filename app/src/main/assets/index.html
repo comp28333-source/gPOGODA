@@ -1871,6 +1871,93 @@
         return WMO_MAP[code] || { text: 'Переменная погода', icon: 'partly' };
       }
 
+      function renderSculptedSvg(code, isDay = 1, size = 32, fixedSize = false) {
+        const uid = ++svgUid;
+        const type = getWmoInfo(code).icon;
+        const defs = `
+          <defs>
+            <filter id="scSoft${uid}" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="1.6"/>
+            </filter>
+            <filter id="scDrop${uid}" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#0b1220" flood-opacity="0.45"/>
+            </filter>
+            <radialGradient id="scSun${uid}" cx="38%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="34%" stop-color="#fef08a"/>
+              <stop offset="76%" stop-color="#fbbf24"/>
+              <stop offset="100%" stop-color="#ea580c"/>
+            </radialGradient>
+            <radialGradient id="scCorona${uid}" cx="50%" cy="50%" r="50%">
+              <stop offset="18%" stop-color="rgba(255,243,176,0.85)"/>
+              <stop offset="52%" stop-color="rgba(251,191,36,0.38)"/>
+              <stop offset="100%" stop-color="rgba(234,88,12,0)"/>
+            </radialGradient>
+            <radialGradient id="scPuffLight${uid}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="55%" stop-color="#e2e8f0"/>
+              <stop offset="100%" stop-color="#64748b"/>
+            </radialGradient>
+            <radialGradient id="scPuffDark${uid}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#cbd5e1"/>
+              <stop offset="52%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </radialGradient>
+            <radialGradient id="scGlassDrop${uid}" cx="42%" cy="58%" r="65%">
+              <stop offset="10%" stop-color="#e0f2fe"/>
+              <stop offset="65%" stop-color="#60a5fa"/>
+              <stop offset="100%" stop-color="#1e3a8a"/>
+            </radialGradient>
+          </defs>`;
+
+        const scRealSun = (cx, cy, r) => {
+          let rays = '';
+          for (let i = 0; i < 12; i++) {
+            const ang = (i * 30 - 15) * Math.PI / 180;
+            const len = i % 2 === 0 ? r * 1.62 : r * 1.38;
+            const x1 = cx + Math.cos(ang) * r * 0.8;
+            const y1 = cy + Math.sin(ang) * r * 0.8;
+            const x2 = cx + Math.cos(ang) * len;
+            const y2 = cy + Math.sin(ang) * len;
+            rays += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fde047" stroke-width="${(r * 0.16).toFixed(1)}" stroke-linecap="round" opacity="0.8"/>`;
+          }
+          return `<circle cx="${cx}" cy="${cy}" r="${(r * 2.1).toFixed(1)}" fill="url(#scCorona${uid})"/>${rays}<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#scSun${uid})"/><circle cx="${cx - r * 0.15}" cy="${cy - r * 0.15}" r="${(r * 0.55).toFixed(1)}" fill="rgba(255,255,255,0.45)"/>`;
+        };
+        const scMoon = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r * 1.8}" fill="rgba(254,243,199,0.2)"/><path d="M${cx + r * 0.3} ${cy - r * 0.9}a${r} ${r} 0 1 0 ${r * 0.85} ${r * 1.45} ${r * 0.82} ${r * 0.82} 0 1 1-${r * 0.85}-${r * 1.45}z" fill="#fef08a"/>`;
+
+        const bumpyCloud = (dark, misty) => {
+          const fill = dark ? `url(#scPuffDark${uid})` : `url(#scPuffLight${uid})`;
+          const flt = misty ? `filter="url(#scSoft${uid})" opacity="0.88"` : `filter="url(#scDrop${uid})"`;
+          return `<g fill="${fill}" ${flt}>
+            <circle cx="20" cy="36" r="7.5"/><circle cx="30" cy="38" r="8"/><circle cx="40" cy="37" r="7.5"/><circle cx="48" cy="35" r="6"/>
+            <circle cx="23" cy="30" r="8"/><circle cx="32" cy="25" r="10.5"/><circle cx="42" cy="29" r="8.5"/><circle cx="15" cy="34" r="6"/>
+          </g>`;
+        };
+        const glassDrop = (x, y) => `<g><path d="M${x} ${y} C${x - 3.3} ${y + 5} ${x - 3} ${y + 9} ${x} ${y + 10} C${x + 3} ${y + 9} ${x + 3.3} ${y + 5} ${x} ${y} Z" fill="url(#scGlassDrop${uid})"/><ellipse cx="${x - 0.9}" cy="${y + 6.2}" rx="0.8" ry="1.8" fill="#ffffff" opacity="0.9"/></g>`;
+        const iceFlake = (x, y, r = 4.5) => {
+          let lines = '';
+          for (let k = 0; k < 6; k++) {
+            const a = k * Math.PI / 3;
+            lines += `<line x1="${x}" y1="${y}" x2="${(x + Math.cos(a) * r).toFixed(1)}" y2="${(y + Math.sin(a) * r).toFixed(1)}"/>`;
+          }
+          return `<g stroke="#e0f2fe" stroke-width="1.3" stroke-linecap="round">${lines}</g>`;
+        };
+
+        let inner = '';
+        if (type === 'clear') inner = isDay ? scRealSun(32, 32, 13.5) : scMoon(32, 32, 13);
+        else if (type === 'partly') inner = `${isDay ? scRealSun(22, 22, 10) : scMoon(22, 22, 9.5)}<g transform="translate(3,3) scale(0.95)">${bumpyCloud(false, false)}</g>`;
+        else if (type === 'cloudy') inner = `<g transform="translate(5,-4) scale(0.84)">${bumpyCloud(true, false)}</g><g transform="translate(-2,3) scale(0.96)">${bumpyCloud(true, false)}</g>`;
+        else if (type === 'fog') inner = `${bumpyCloud(false, true)}<g stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round" opacity="0.85"><line x1="14" y1="47" x2="50" y2="47"/><line x1="20" y1="53" x2="44" y2="53"/></g>`;
+        else if (type === 'drizzle') inner = `<g transform="translate(0,-4)">${bumpyCloud(true, false)}</g>${glassDrop(25, 45)}${glassDrop(39, 48)}`;
+        else if (type === 'rain' || type === 'heavy_rain') inner = `<g transform="translate(0,-4)">${bumpyCloud(true, false)}</g>${glassDrop(21, 45)}${glassDrop(32, 48)}${glassDrop(43, 45)}`;
+        else if (type === 'snow' || type === 'heavy_snow') inner = `<g transform="translate(0,-4)">${bumpyCloud(false, false)}</g>${iceFlake(21, 50, 4.2)}${iceFlake(33, 53, 4.8)}${iceFlake(44, 50, 4.2)}`;
+        else if (type === 'sleet') inner = `<g transform="translate(0,-4)">${bumpyCloud(true, false)}</g>${glassDrop(24, 45)}${iceFlake(43, 49, 5)}`;
+        else if (type === 'thunder') inner = `<g transform="translate(-1,-4)">${bumpyCloud(true, false)}</g><polygon points="40,34 32,46 39,46 35,58 48,43 41,43" fill="#fde047" filter="url(#scDrop${uid})"/>${glassDrop(22, 45)}${glassDrop(30, 49)}`;
+
+        const cls = fixedSize ? '' : 'w-svg-icon';
+        return `<svg class="${cls}" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${defs}${inner}</svg>`;
+      }
+
       function renderRealisticSvg(code, isDay = 1, size = 32, fixedSize = false) {
         const uid = ++svgUid;
         const type = getWmoInfo(code).icon;
@@ -1941,6 +2028,7 @@
       }
 
       function renderWeatherSvg(code, isDay = 1, size = 32, fixedSize = false) {
+        if (settings.iconStyle === 'sculpt3d') return renderSculptedSvg(code, isDay, size, fixedSize);
         if (settings.iconStyle === 'realistic3d') return renderRealisticSvg(code, isDay, size, fixedSize);
         const uid = ++svgUid;
         const type = getWmoInfo(code).icon;
@@ -3206,7 +3294,7 @@
             </div>
             <div class="neu-inset-box set-group">
               <div class="set-group-title">Виджет: темы и прозрачность</div>
-              ${mkSelect('iconStyle', 'Стиль иконок погоды', 'В приложении и на виджете рабочего стола', [['realistic3d', '🌤 3D Фотореализм (как на скрине)'], ['vector', '✨ Чёткий вектор']])}
+              ${mkSelect('iconStyle', 'Стиль иконок погоды', 'В приложении и на виджете рабочего стола', [['sculpt3d', '💎 3D Скульптура (реальное солнце)'], ['realistic3d', '🌤 3D Классика'], ['vector', '✨ Чёткий вектор']])}
               ${mkSelect('widgetBg', 'Тема виджета погоды', 'Фон и атмосфера карточки', Object.entries(WIDGET_THEMES))}
               ${mkRange('widgetOpacity', 'Прозрачность фона виджета', 'Текст и иконки остаются чёткими', 15, 100, 5, '%')}
               ${mkRange('widgetBlur', 'Размытие под виджетом', 'Эффект матового стекла', 0, 24, 2, 'px')}
@@ -3236,7 +3324,7 @@
             </div>
             <div class="neu-inset-box set-group">
               <div class="set-group-title">Иконки, фон и цвета виджета</div>
-              ${mkSelect('iconStyle', 'Стиль иконок погоды', '', [['realistic3d', '🌤 3D Фотореализм (как на скрине)'], ['vector', '✨ Чёткий вектор']])}
+              ${mkSelect('iconStyle', 'Стиль иконок погоды', '', [['sculpt3d', '💎 3D Скульптура (реальное солнце)'], ['realistic3d', '🌤 3D Классика'], ['vector', '✨ Чёткий вектор']])}
               ${mkSelect('widgetBg', 'Тема фона виджета', '', Object.entries(WIDGET_THEMES))}
               ${mkRange('widgetOpacity', 'Прозрачность фона виджета', '0% — полностью прозрачный как на скрине', 0, 100, 5, '%')}
               ${mkRange('aw.headerOpacity', 'Прозрачность верхней шапки', '0% — шапка без заливки', 0, 100, 5, '%')}
